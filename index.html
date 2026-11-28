@@ -1,0 +1,1592 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>织纲 · 小说大纲创作台</title>
+<style>
+  :root{
+    --bg:#fdf6ef;
+    --bg2:#fffaf4;
+    --card:#ffffff;
+    --ink:#3d2b1f;
+    --ink2:#8a6f5c;
+    --line:#f0e2d4;
+    --accent:#f97316;
+    --accent2:#fb923c;
+    --accent-soft:#ffedd5;
+    --accent-softer:#fff7ed;
+    --green:#16a34a;
+    --green-soft:#dcfce7;
+    --blue:#2563eb;
+    --blue-soft:#dbeafe;
+    --amber:#d97706;
+    --amber-soft:#fef3c7;
+    --red:#dc2626;
+    --red-soft:#fee2e2;
+    --shadow:0 4px 16px rgba(180,120,60,.10);
+    --shadow-lg:0 10px 30px rgba(180,120,60,.16);
+    --radius:14px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;
+    background:linear-gradient(160deg,var(--bg) 0%,var(--bg2) 100%);
+    color:var(--ink);
+    height:100vh;
+    overflow:hidden;
+    font-size:14px;
+  }
+  .app{display:flex;height:100vh}
+
+  /* ---------- Sidebar ---------- */
+  .sidebar{
+    width:248px;min-width:248px;
+    background:rgba(255,255,255,.75);
+    backdrop-filter:blur(12px);
+    border-right:1px solid var(--line);
+    display:flex;flex-direction:column;
+    padding:18px 14px;
+    gap:12px;
+  }
+  .logo{display:flex;align-items:center;gap:10px;padding:4px 6px 10px}
+  .logo-icon{
+    width:38px;height:38px;border-radius:12px;
+    background:linear-gradient(135deg,var(--accent),#fbbf24);
+    display:flex;align-items:center;justify-content:center;
+    font-size:20px;box-shadow:var(--shadow);
+  }
+  .logo h1{font-size:17px;letter-spacing:1px}
+  .logo p{font-size:11px;color:var(--ink2)}
+  .side-btn{
+    display:flex;align-items:center;gap:9px;width:100%;
+    padding:11px 14px;border:none;border-radius:12px;cursor:pointer;
+    background:var(--card);color:var(--ink);font-size:14px;font-weight:600;
+    border:1px solid var(--line);transition:all .18s;text-align:left;
+  }
+  .side-btn:hover{border-color:var(--accent2);transform:translateY(-1px);box-shadow:var(--shadow)}
+  .side-btn.active{background:var(--accent-soft);border-color:var(--accent);color:#9a3412}
+  .side-btn .icon{font-size:16px}
+  .side-sep{height:1px;background:var(--line);margin:4px 6px}
+  .side-label{font-size:11px;color:var(--ink2);padding:0 8px;letter-spacing:2px}
+  .novel-list{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
+  .novel-item{
+    padding:10px 12px;border-radius:11px;cursor:pointer;
+    border:1px solid transparent;transition:all .15s;
+    display:flex;align-items:center;gap:8px;
+  }
+  .novel-item:hover{background:var(--accent-softer)}
+  .novel-item.active{background:var(--accent-soft);border-color:var(--accent2)}
+  .novel-item .dot{width:8px;height:8px;border-radius:50%;background:var(--accent2);flex:none}
+  .novel-item .t{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+  .novel-item .del{color:var(--ink2);opacity:0;flex:none;padding:2px 4px;border-radius:6px}
+  .novel-item:hover .del{opacity:.7}
+  .novel-item .del:hover{color:var(--red);background:var(--red-soft);opacity:1}
+  .empty-hint{font-size:12px;color:var(--ink2);text-align:center;padding:18px 8px;line-height:1.7}
+  .side-tools{display:flex;flex-direction:column;gap:6px}
+  .tool-btn{
+    padding:8px 12px;border-radius:10px;border:1px dashed var(--line);
+    background:transparent;color:var(--ink2);font-size:12px;cursor:pointer;transition:all .15s;
+  }
+  .tool-btn:hover{border-color:var(--accent2);color:var(--accent)}
+  #saveStatus{font-size:11px;color:var(--ink2);text-align:center;padding-top:2px}
+
+  /* ---------- Main ---------- */
+  .main{flex:1;display:flex;flex-direction:column;min-width:0}
+  .topbar{
+    padding:16px 28px 0;display:flex;align-items:center;gap:16px;
+  }
+  .topbar h2{font-size:20px;font-weight:700}
+  .tabs{display:flex;gap:6px;background:rgba(255,255,255,.7);padding:5px;border-radius:12px;border:1px solid var(--line);backdrop-filter:blur(8px)}
+  .tab{
+    padding:8px 18px;border-radius:9px;border:none;background:transparent;
+    font-size:13.5px;font-weight:600;color:var(--ink2);cursor:pointer;transition:all .18s;
+  }
+  .tab:hover{color:var(--accent)}
+  .tab.active{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;box-shadow:var(--shadow)}
+  .content{flex:1;overflow-y:auto;padding:20px 28px 40px}
+  .welcome{
+    height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:14px;color:var(--ink2);text-align:center;
+  }
+  .welcome .big{font-size:56px}
+  .welcome h3{font-size:20px;color:var(--ink)}
+  .welcome p{max-width:420px;line-height:1.9;font-size:13.5px}
+
+  /* ---------- Cards / forms ---------- */
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:20px 22px;margin-bottom:16px;
+  }
+  .card h3{font-size:15px;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+  .card h3 .badge{
+    font-size:11px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--accent-soft);color:#9a3412;
+  }
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .field{margin-bottom:12px}
+  .field label{display:block;font-size:12px;font-weight:600;color:var(--ink2);margin-bottom:5px;letter-spacing:.5px}
+  .field input,.field textarea,.field select{
+    width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--line);
+    background:var(--bg2);font-size:13.5px;color:var(--ink);
+    font-family:inherit;transition:border-color .15s;resize:vertical;
+  }
+  .field input:focus,.field textarea:focus,.field select:focus{
+    outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);
+  }
+  .field textarea{min-height:70px;line-height:1.7}
+  .field textarea.tall{min-height:110px}
+
+  .btn{
+    display:inline-flex;align-items:center;gap:6px;
+    padding:8px 16px;border-radius:10px;border:none;cursor:pointer;
+    font-size:13px;font-weight:600;font-family:inherit;transition:all .18s;
+  }
+  .btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;box-shadow:var(--shadow)}
+  .btn-primary:hover{transform:translateY(-1px);box-shadow:var(--shadow-lg)}
+  .btn-ghost{background:var(--accent-softer);color:#9a3412;border:1px solid var(--line)}
+  .btn-ghost:hover{border-color:var(--accent2)}
+  .btn-danger{background:var(--red-soft);color:var(--red)}
+  .btn-sm{padding:5px 11px;font-size:12px;border-radius:8px}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .spacer{flex:1}
+
+  /* ---------- Volume / beats ---------- */
+  .volume{border:1px solid var(--line);border-radius:var(--radius);margin-bottom:14px;overflow:hidden;background:var(--card)}
+  .volume-head{
+    display:flex;align-items:center;gap:10px;padding:13px 16px;
+    background:linear-gradient(90deg,var(--accent-softer),transparent);
+  }
+  .volume-head .vno{
+    width:26px;height:26px;border-radius:8px;background:var(--accent);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex:none;
+  }
+  .volume-head input{
+    flex:1;border:none;background:transparent;font-size:14.5px;font-weight:700;color:var(--ink);font-family:inherit;
+  }
+  .volume-head input:focus{outline:none;border-bottom:2px solid var(--accent)}
+  .volume-body{padding:6px 16px 14px}
+  .beat{
+    display:flex;gap:10px;padding:10px 12px;border-radius:11px;margin-top:8px;
+    background:var(--bg2);border:1px solid var(--line);align-items:flex-start;
+  }
+  .beat .bno{
+    width:24px;height:24px;border-radius:50%;background:var(--accent-soft);color:#9a3412;
+    display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:700;flex:none;margin-top:2px;
+  }
+  .beat .bmain{flex:1;display:flex;flex-direction:column;gap:6px}
+  .beat input,.beat textarea{
+    width:100%;border:none;background:transparent;font-family:inherit;font-size:13px;color:var(--ink);
+  }
+  .beat input{font-weight:700;font-size:13.5px}
+  .beat textarea{resize:vertical;min-height:34px;line-height:1.6}
+  .beat input:focus,.beat textarea:focus{outline:none;background:#fff;border-radius:6px;padding:4px 6px;box-shadow:0 0 0 2px var(--accent-soft)}
+  .icon-btn{border:none;background:transparent;cursor:pointer;font-size:14px;padding:4px 6px;border-radius:7px;color:var(--ink2);flex:none}
+  .icon-btn:hover{background:var(--red-soft);color:var(--red)}
+  .vrange{
+    flex:none;font-size:11px;font-weight:700;padding:3px 10px;border-radius:99px;
+    background:var(--blue-soft);color:var(--blue);white-space:nowrap;
+  }
+
+  /* ---------- Chapters ---------- */
+  .chap{
+    display:flex;gap:12px;align-items:flex-start;padding:13px 16px;border-radius:12px;
+    background:var(--card);border:1px solid var(--line);margin-bottom:10px;box-shadow:var(--shadow);
+  }
+  .chap .cno{
+    width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--accent-soft),#fde68a);
+    color:#9a3412;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:13px;flex:none;
+  }
+  .chap .cmain{flex:1;display:flex;flex-direction:column;gap:7px;min-width:0}
+  .chap .cline{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .chap input,.chap textarea,.chap select{
+    border:1px solid transparent;background:transparent;font-family:inherit;font-size:13px;color:var(--ink);
+    border-radius:7px;padding:4px 8px;
+  }
+  .chap input.ctitle{font-weight:700;font-size:14px;flex:1;min-width:140px}
+  .chap textarea{width:100%;resize:vertical;min-height:32px;line-height:1.6}
+  .chap input:focus,.chap textarea:focus,.chap select:focus{outline:none;background:var(--bg2);border-color:var(--accent)}
+  .chap select{background:var(--bg2);font-size:12px}
+  .status{
+    font-size:11px;font-weight:700;padding:3px 10px;border-radius:99px;cursor:pointer;border:none;flex:none;
+  }
+  .st-0{background:var(--red-soft);color:var(--red)}
+  .st-1{background:var(--amber-soft);color:var(--amber)}
+  .st-2{background:var(--green-soft);color:var(--green)}
+  .mini-input{width:90px;font-size:12px;color:var(--ink2)}
+
+  /* ---------- Ideas ---------- */
+  .idea-card{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:16px 18px;margin-bottom:12px;box-shadow:var(--shadow);
+    display:flex;gap:12px;align-items:flex-start;
+    border-left:4px solid var(--accent2);
+  }
+  .idea-card .imain{flex:1}
+  .idea-card .itext{font-size:14px;line-height:1.8;margin-bottom:8px;white-space:pre-wrap}
+  .idea-card .imeta{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .tag{
+    font-size:11px;padding:2px 10px;border-radius:99px;background:var(--accent-soft);color:#9a3412;font-weight:600;
+  }
+  .tag.novel{background:var(--blue-soft);color:var(--blue)}
+  .tag.date{background:var(--bg2);color:var(--ink2);font-weight:500}
+  .idea-card .idel{flex:none}
+  .filter-bar{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+  .filter-bar input,.filter-bar select{
+    padding:8px 13px;border-radius:10px;border:1px solid var(--line);background:var(--card);
+    font-size:13px;font-family:inherit;color:var(--ink);
+  }
+  .filter-bar input:focus,.filter-bar select:focus{outline:none;border-color:var(--accent)}
+  .stat-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+  .stat{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:14px 16px;box-shadow:var(--shadow);
+  }
+  .stat .n{font-size:24px;font-weight:800;color:var(--accent)}
+  .stat .l{font-size:12px;color:var(--ink2);margin-top:2px}
+  .hidden{display:none!important}
+
+  /* ---------- Mind map ---------- */
+  #mmWrap{
+    position:relative;height:640px;border-radius:var(--radius);
+    background:linear-gradient(160deg,#fffdf9,#fdf4ea);
+    border:1px solid var(--line);box-shadow:var(--shadow);overflow:hidden;
+  }
+  #mmSvg{width:100%;height:100%;display:block;cursor:grab}
+  #mmSvg:active{cursor:grabbing}
+  .mm-node{cursor:pointer}
+  .mm-node rect{transition:filter .12s}
+  .mm-node:hover rect{filter:brightness(1.06)}
+  .mm-toggle{cursor:pointer;font-size:13px;font-weight:800}
+  ::-webkit-scrollbar{width:9px;height:9px}
+  ::-webkit-scrollbar-thumb{background:#e8cdb0;border-radius:99px}
+  ::-webkit-scrollbar-track{background:transparent}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ================= Sidebar ================= -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-icon">🧵</div>
+      <div>
+        <h1>织纲</h1>
+        <p>小说大纲创作台</p>
+      </div>
+    </div>
+
+    <button class="side-btn" id="btnIdeas" onclick="switchView('ideas')">
+      <span class="icon">💡</span> 灵感库
+    </button>
+    <button class="side-btn" id="btnCloud" onclick="switchView('cloud')">
+      <span class="icon">☁</span> 云备份（WebDAV）
+    </button>
+
+    <div class="side-sep"></div>
+    <div class="side-label">我的作品</div>
+    <button class="side-btn" id="btnNewNovel" onclick="createNovel()">
+      <span class="icon">＋</span> 新建作品
+    </button>
+    <div class="novel-list" id="novelList"></div>
+
+    <div class="side-tools">
+      <div class="side-sep"></div>
+      <button class="tool-btn" onclick="exportData()">⬇ 导出备份文件</button>
+      <button class="tool-btn" onclick="importData()">⬆ 导入本地备份</button>
+      <input type="file" id="importFile" accept=".json" style="display:none" onchange="handleImport(event)">
+      <div id="saveStatus">已就绪</div>
+      <div id="cloudBadge" style="font-size:12px;text-align:center;line-height:1.7;cursor:pointer;border-radius:8px;padding:4px 6px"></div>
+    </div>
+  </aside>
+
+  <!-- ================= Main ================= -->
+  <main class="main">
+    <!-- Welcome -->
+    <div class="content" id="welcomeView">
+      <div class="welcome">
+        <div class="big">🧵</div>
+        <h3>欢迎来到「织纲」</h3>
+        <p>把脑中的故事像织毛衣一样织出来：先在左侧<b>新建作品</b>，然后逐层搭建<br>
+        <b>总纲</b>（故事是什么）→ <b>细纲</b>（分卷情节点）→ <b>章纲</b>（每章怎么写）。<br>
+        灵光一闪时丢进 <b>💡 灵感库</b>，以后随时翻出来用。所有内容自动保存在本机。</p>
+        <button class="btn btn-primary" onclick="createNovel()">＋ 创建第一本小说</button>
+        <div id="welcomeBackupHint" style="display:none;margin-top:22px;max-width:540px;background:var(--amber-soft);border:1px solid #f2d9a8;border-radius:var(--radius);padding:14px 18px;font-size:13.5px;line-height:2;text-align:left">
+          ⚠️ <b>你的 <span id="welcomeNovelCount">0</span> 本作品还没有云备份。</b><br>
+          目前所有内容只存在这台电脑上，系统重装或误清理浏览器数据就会<b>全部丢失且无法找回</b>。<br>
+          <button class="btn btn-primary btn-sm" style="margin-top:6px" onclick="switchView('cloud')">☁️ 现在去绑定坚果云备份（约 2 分钟，以后每次修改自动上云）</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Novel workspace -->
+    <div id="novelView" class="hidden" style="display:flex;flex-direction:column;flex:1;min-height:0">
+      <div class="topbar">
+        <h2 id="novelTitle">作品</h2>
+        <div class="tabs">
+          <button class="tab active" data-tab="overview" onclick="switchTab('overview')">📖 总纲</button>
+          <button class="tab" data-tab="volumes" onclick="switchTab('volumes')">🧩 细纲</button>
+          <button class="tab" data-tab="chapters" onclick="switchTab('chapters')">📑 章纲</button>
+          <button class="tab" data-tab="mindmap" onclick="switchTab('mindmap')">🗺 脑图</button>
+        </div>
+        <div class="spacer"></div>
+        <button class="btn btn-ghost btn-sm" onclick="renameNovel()">✏️ 改名</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteNovel()">🗑 删除作品</button>
+      </div>
+
+      <div class="content">
+
+        <!-- ===== 总纲 ===== -->
+        <div id="tab-overview">
+          <div class="card">
+            <h3>📌 核心定位 <span class="badge">一句话说清这本书</span></h3>
+            <div class="grid2">
+              <div class="field"><label>题材 / 类型</label><input data-f="genre" placeholder="如：玄幻 · 克苏鲁 · 公路文"></div>
+              <div class="field"><label>目标字数（万）</label><input data-f="targetWords" type="number" placeholder="如：120"></div>
+            </div>
+            <div class="field"><label>一句话简介（Logline）</label><textarea data-f="logline" placeholder="一个______的人，必须______，否则______。"></textarea></div>
+            <div class="field"><label>核心主题（这本书到底在讲什么？）</label><textarea data-f="theme" placeholder="如：讲一个「逃避命运的人最终拥抱命运」的故事"></textarea></div>
+          </div>
+
+          <div class="card">
+            <h3>🌍 世界与设定</h3>
+            <div class="field"><label>世界观设定</label><textarea data-f="world" class="tall" placeholder="世界规则、力量体系、时代背景……"></textarea></div>
+            <div class="grid2">
+              <div class="field"><label>主要角色</label><textarea data-f="characters" placeholder="主角、对手、关键配角，以及他们的欲望和弱点"></textarea></div>
+              <div class="field"><label>核心冲突</label><textarea data-f="conflict" placeholder="主角想要什么？什么在阻止他？"></textarea></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>🛤 主线走向</h3>
+            <div class="field"><label>主线剧情（开端 → 发展 → 高潮 → 结局）</label><textarea data-f="mainplot" class="tall" placeholder="用几段话描述故事的整体走向，写细纲时再逐卷拆分"></textarea></div>
+            <div class="field"><label>结局构想</label><textarea data-f="ending" placeholder="你希望读者读完最后一个字时是什么感受？"></textarea></div>
+            <div class="field"><label>伏笔与暗线备忘</label><textarea data-f="foreshadow" placeholder="哪些坑要在什么时候填？先记下来，防止写到后面忘了"></textarea></div>
+          </div>
+        </div>
+
+        <!-- ===== 细纲 ===== -->
+        <div id="tab-volumes" class="hidden">
+          <div class="row" style="margin-bottom:14px">
+            <span style="color:var(--ink2);font-size:13px">把主线拆成若干「卷」，每卷填几个关键情节点。</span>
+            <div class="spacer"></div>
+            <button class="btn btn-primary btn-sm" onclick="addVolume()">＋ 添加一卷</button>
+          </div>
+          <div id="volumeList"></div>
+        </div>
+
+        <!-- ===== 章纲 ===== -->
+        <div id="tab-chapters" class="hidden">
+          <div class="row" style="margin-bottom:14px">
+            <span id="chapHint" style="color:var(--ink2);font-size:13px">每章一个卡片：点卡片上的<b>状态按钮</b>可以在「未写 → 构思中 → 已完稿」之间切换。</span>
+            <div id="chapProgress" style="margin-top:10px"></div>
+            <div class="spacer"></div>
+            <button class="btn btn-primary btn-sm" onclick="addChapter()">＋ 添加一章</button>
+          </div>
+          <div id="chapterList"></div>
+        </div>
+
+        <!-- ===== 脑图 ===== -->
+        <div id="tab-mindmap" class="hidden">
+          <div class="row" style="margin-bottom:12px">
+            <span style="color:var(--ink2);font-size:13px">由总纲 / 细纲 / 章纲 / 灵感 <b>实时生成</b> · 拖动空白处平移 · 滚轮缩放 · 点节点折叠/展开</span>
+            <div class="spacer"></div>
+            <button class="btn btn-ghost btn-sm" onclick="mmFit()">🔍 适应窗口</button>
+            <button class="btn btn-ghost btn-sm" onclick="mmExpandAll()">⊕ 全部展开</button>
+            <button class="btn btn-ghost btn-sm" onclick="mmCollapseAll()">⊖ 全部收起</button>
+            <button class="btn btn-primary btn-sm" onclick="mmExport()">🖼 导出 PNG</button>
+          </div>
+          <div id="mmWrap">
+            <svg id="mmSvg" xmlns="http://www.w3.org/2000/svg"></svg>
+            <div id="mmEmpty" class="hidden" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--ink2);font-size:13px">这本书还是一张白纸——去总纲里写点什么，脑图就长出来了 🌱</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+    <div id="ideasView" class="hidden" style="display:flex;flex-direction:column;flex:1;min-height:0">
+      <div class="topbar">
+        <h2>💡 灵感库</h2>
+        <div class="tabs">
+          <button class="tab active" style="cursor:default">随手记录 · 积少成多</button>
+        </div>
+      </div>
+      <div class="content">
+        <div class="stat-row" id="ideaStats"></div>
+
+        <div class="card">
+          <h3>✨ 捕捉一个新灵感 <span class="badge">想到就丢进来，不用管有没有用</span></h3>
+          <div class="field"><textarea id="ideaText" class="tall" placeholder="例如：一个永远打不通的电话，某天接通了，对面是十年后的自己……"></textarea></div>
+          <div class="row">
+            <input id="ideaTag" placeholder="标签（如：设定 / 人物 / 情节 / 金句）" style="flex:1;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);font-family:inherit;font-size:13px">
+            <select id="ideaNovel" style="padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);font-family:inherit;font-size:13px;color:var(--ink)"></select>
+            <button class="btn btn-primary" onclick="addIdea()">💾 存入灵感库</button>
+          </div>
+        </div>
+
+        <div class="filter-bar">
+          <input id="ideaFilterText" placeholder="🔍 搜索灵感内容…" oninput="renderIdeas()" style="flex:1;min-width:180px">
+          <select id="ideaFilterTag" onchange="renderIdeas()"><option value="">全部标签</option></select>
+          <select id="ideaFilterNovel" onchange="renderIdeas()"><option value="">全部作品</option></select>
+        </div>
+
+        <div id="ideaList"></div>
+      </div>
+    </div>
+
+    <!-- ===== 云备份设置 view ===== -->
+    <div id="cloudView" class="hidden" style="display:flex;flex-direction:column;flex:1;min-height:0">
+      <div class="topbar">
+        <h2>☁ 云备份设置</h2>
+        <div class="tabs">
+          <button class="tab active" style="cursor:default">坚果云 WebDAV · 应用密码直连</button>
+        </div>
+      </div>
+      <div class="content">
+        <div class="card" id="cloudStatusCard" style="border-left:6px solid var(--ink2)">
+          <div style="display:flex;align-items:center;gap:14px">
+            <div id="cloudStatusIcon" style="font-size:32px">⏳</div>
+            <div>
+              <div id="cloudStatusTitle" style="font-weight:800;font-size:16px">检测中…</div>
+              <div id="cloudStatusDesc" style="font-size:12.5px;color:var(--ink2);margin-top:3px"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" id="bridgeStepCard">
+          <h3>第一步：启动本地「云桥」 <span class="badge">无窗口 · 双击即启动</span></h3>
+          <p style="font-size:13px;color:var(--ink2);line-height:2">
+            网页出于安全限制，不能把密码直接发给坚果云的服务器，需要一个跑在你电脑上的隐形小帮手「云桥」代为转发。
+            打开本平台文件夹里的 <b>云桥</b> 文件夹，双击 <b>CloudBridge.exe</b> ——
+            <b>没有任何窗口弹出是正常现象</b>，它已经在后台运行了；<b>再双击一次即可停止</b>。<br>
+            💡 小技巧：把 CloudBridge.exe 的快捷方式放进系统的「启动」文件夹（按 Win+R 输入 shell:startup 回车），就能开机自动运行。
+          </p>
+          <div style="margin-top:10px"><button class="btn btn-ghost btn-sm" onclick="pingBridgeUI()">🔄 重新检测云桥</button></div>
+        </div>
+
+        <div class="card">
+          <h3>第二步：填坚果云「应用密码」</h3>
+          <div class="field"><label>坚果云账号（注册邮箱）</label><input id="davUser" placeholder="you@example.com"></div>
+          <div class="field"><label>应用密码 —— 在坚果云网页版「账户信息 → 安全选项 → 第三方应用管理」里生成，<b>注意不是登录密码</b></label>
+            <div style="display:flex;gap:8px;align-items:center">
+              <input id="davPass" type="password" placeholder="生成的 16 位应用密码" style="flex:1">
+              <button class="btn btn-ghost btn-sm" id="davPassBtn" onclick="toggleDavPass()" type="button">👁 显示</button>
+            </div>
+          </div>
+          <div class="field"><label>备份文件存在坚果云上的路径</label><input id="davPath" placeholder="织纲/织纲备份.json"></div>
+          <div class="row">
+            <button class="btn btn-primary" onclick="testDav()">🔌 测试连接并保存</button>
+            <button class="btn btn-ghost" onclick="backupNow()">📤 立即备份一次</button>
+            <button class="btn btn-ghost" onclick="restoreFromCloud()">☁ 从坚果云恢复</button>
+            <button class="btn btn-danger" onclick="clearDav()">清除已存密码</button>
+          </div>
+          <p style="font-size:12px;color:var(--ink2);margin-top:10px">🔒 账号与应用密码只保存在<b>你自己电脑的浏览器</b>里，平台本身不收集任何数据。</p>
+        </div>
+
+        <div class="card">
+          <h3>🕘 历史版本恢复 <span class="badge">可选任意一次备份</span></h3>
+          <p style="font-size:12.5px;color:var(--ink2);line-height:1.9;margin-bottom:8px">
+            每次备份都会额外保留一份<b>带时间戳的历史版本</b>（自动保留最近 10 份，更早的自动清理）。
+            写坏了、误删了，都能回到过去的任意时间点：
+          </p>
+          <div style="margin-bottom:8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <button class="btn btn-ghost btn-sm" onclick="listCloudBackups()">🔄 刷新历史版本列表</button>
+            <span style="font-size:12.5px;color:var(--ink2)">保留最近
+              <input id="davKeep" type="number" min="3" max="99" style="width:56px;text-align:center;padding:3px 6px;border:1.5px solid var(--line);border-radius:8px;font-family:inherit;font-size:12.5px;background:#fff" onchange="updKeep(this.value)">
+              份历史版本（3~99）</span>
+          </div>
+          <div id="backupList"></div>
+        </div>
+
+        <div class="card">
+          <h3>ℹ 它是怎么工作的？</h3>
+          <p style="font-size:13px;color:var(--ink2);line-height:2">
+            你在平台里每写一个字 → 平台把备份交给本机云桥（只监听 127.0.0.1，别的电脑访问不到）→
+            云桥用你的「应用密码」通过 WebDAV 协议上传到坚果云。<br>
+            也就是说：<b>不装坚果云客户端、不登录坚果云，备份照样上云</b>；
+            每次备份还会保留一份带时间戳的历史版本（最近 10 份），写坏了随时回滚。
+            换设备后回到这个页面，从「🕘 历史版本恢复」里挑一个时间点拉回整棵创作树，
+            不用手动下载、不用找文件。本地手动导出/导入的入口在左侧栏底部。
+          </p>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+/* ============================================================
+   数据层：localStorage 持久化
+============================================================ */
+const STORE_KEY = 'zhigang.studio.v1';
+let db = loadDB();
+let curNovelId = null;
+let curTab = 'overview';
+
+/* 校验并规范化一份备份数据的结构，非法返回 null */
+function normalizeData(d){
+  if(!d || !Array.isArray(d.novels) || !Array.isArray(d.ideas)) return null;
+  d.novels.forEach(n => {
+    if(typeof n !== 'object' || !n.id || typeof n.title !== 'string') return;
+    n.overview = n.overview || {};
+    n.volumes = Array.isArray(n.volumes) ? n.volumes : [];
+    n.chapters = Array.isArray(n.chapters) ? n.chapters : [];
+    n.volumes.forEach(v => { if(v) v.beats = Array.isArray(v.beats) ? v.beats : []; });
+  });
+  return d;
+}
+function loadDB(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(raw){
+      const d = normalizeData(JSON.parse(raw));
+      if(d) return d;
+    }
+  }catch(e){}
+  return { novels: [], ideas: [] };
+}
+let saveTimer = null;
+function save(){
+  // 立即同步落盘：防止关窗瞬间丢字；防抖只留给界面提示与云端备份
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(db)); }catch(e){}
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(()=>{
+    const d = new Date();
+    document.getElementById('saveStatus').textContent =
+      '✓ 已自动保存 ' + d.getHours().toString().padStart(2,'0') + ':' + d.getMinutes().toString().padStart(2,'0');
+    scheduleDavBackup();
+  }, 300);
+}
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function curNovel(){ return db.novels.find(n => n.id === curNovelId) || null; }
+
+/* ============================================================
+   视图切换
+============================================================ */
+/* 欢迎页备份提醒：有作品但未配置云备份时显示 */
+function updateWelcomeHint(){
+  const el = document.getElementById('welcomeBackupHint');
+  if(!el) return;
+  const need = db.novels.length > 0 && !davCfg.user;
+  el.style.display = need ? '' : 'none';
+  if (need) document.getElementById('welcomeNovelCount').textContent = db.novels.length;
+}
+function switchView(v){
+  document.getElementById('welcomeView').classList.toggle('hidden', v !== 'welcome');
+  document.getElementById('novelView').classList.toggle('hidden', v !== 'novel');
+  document.getElementById('ideasView').classList.toggle('hidden', v !== 'ideas');
+  document.getElementById('cloudView').classList.toggle('hidden', v !== 'cloud');
+  document.getElementById('btnIdeas').classList.toggle('active', v === 'ideas');
+  document.getElementById('btnCloud').classList.toggle('active', v === 'cloud');
+  if(v === 'welcome') updateWelcomeHint();
+  if(v === 'ideas'){ renderIdeas(); renderIdeaNovelSelect(); }
+  if(v === 'cloud'){ fillDavForm(); pingBridgeUI(); listCloudBackups(); }
+}
+function openNovel(id){
+  curNovelId = id; curTab = 'overview';
+  switchView('novel');
+  document.querySelectorAll('#novelList .novel-item').forEach(el =>
+    el.classList.toggle('active', el.dataset.id === id));
+  document.querySelectorAll('.tab[data-tab]').forEach(t => t.classList.toggle('active', t.dataset.tab === 'overview'));
+  showTab('overview');
+  renderNovel();
+}
+function switchTab(tab){
+  curTab = tab;
+  document.querySelectorAll('.tab[data-tab]').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+  showTab(tab);
+  if(tab === 'mindmap'){ mmState._touched = false; mmRender(); }
+  if(tab === 'volumes'){ renderVolumes(); }
+  if(tab === 'chapters'){ renderChapters(); }
+}
+function showTab(tab){
+  ['overview','volumes','chapters','mindmap'].forEach(t =>
+    document.getElementById('tab-'+t).classList.toggle('hidden', t !== tab));
+}
+function esc(s){ return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+/* ============================================================
+   作品 CRUD
+============================================================ */
+function createNovel(){
+  const title = prompt('新作品的名字：', '未命名小说');
+  if(title === null) return;
+  const n = {
+    id: uid(), title: title.trim() || '未命名小说', createdAt: Date.now(),
+    overview: {}, volumes: [], chapters: []
+  };
+  db.novels.push(n);
+  save(); renderSidebar();
+  openNovel(n.id);
+}
+function renameNovel(){
+  const n = curNovel(); if(!n) return;
+  const t = prompt('作品新名字：', n.title);
+  if(t === null) return;
+  n.title = t.trim() || n.title;
+  save(); renderSidebar(); renderNovel();
+}
+function deleteNovel(){
+  const n = curNovel(); if(!n) return;
+  removeNovel(n.id);
+}
+function renderSidebar(){
+  const list = document.getElementById('novelList');
+  list.innerHTML = db.novels.map(n => `
+    <div class="novel-item ${n.id===curNovelId?'active':''}" data-id="${n.id}" onclick="openNovel('${n.id}')">
+      <span class="dot"></span><span class="t">${esc(n.title)}</span>
+      <span class="del" title="删除" onclick="event.stopPropagation();removeNovel('${n.id}')">✕</span>
+    </div>`).join('') || '<div class="empty-hint">还没有作品<br>点击上方「＋ 新建作品」开始</div>';
+}
+function removeNovel(id){
+  const n = db.novels.find(x=>x.id===id); if(!n) return;
+  const linked = db.ideas.filter(i => i.novelId === id).length;
+  let msg = '删除《' + n.title + '》？不可恢复！';
+  if(linked > 0) msg += '\n\n⚠️ 有 ' + linked + ' 条灵感关联到这本书。\n点「确定」= 灵感改为「不关联作品」（保留）；\n点「取消」= 取消删除。';
+  if(!confirm(msg)) return;
+  db.novels = db.novels.filter(x => x.id !== id);
+  db.ideas.forEach(i => { if(i.novelId === id) i.novelId = ''; });
+  if(curNovelId === id){ curNovelId = null; switchView('welcome'); }
+  save(); renderSidebar(); renderIdeaNovelSelect(); renderIdeas();
+}
+
+/* ============================================================
+   总纲渲染
+============================================================ */
+function renderNovel(){
+  const n = curNovel(); if(!n) return;
+  document.getElementById('novelTitle').textContent = n.title;
+  document.querySelectorAll('#tab-overview [data-f]').forEach(el => {
+    el.value = n.overview[el.dataset.f] || '';
+  });
+  renderVolumes(); renderChapters();
+}
+document.querySelectorAll('#tab-overview [data-f]').forEach(el => {
+  el.addEventListener('input', ()=>{
+    const n = curNovel(); if(!n) return;
+    n.overview[el.dataset.f] = el.value;
+    save();
+  });
+});
+
+/* ============================================================
+   细纲（卷 / 情节点）
+============================================================ */
+function addVolume(){
+  const n = curNovel(); if(!n) return;
+  const v = { id: uid(), title: '第' + (n.volumes.length+1) + '卷', gist: '', beats: [] };
+  n.volumes.push(v);
+  save(); renderVolumes();
+  const card = document.getElementById('vol-' + v.id);
+  if(card) card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  const ti = document.getElementById('vtitle-' + v.id);
+  if(ti){ ti.focus(); ti.select(); }
+}
+function removeVolume(vid){
+  if(!confirm('删除这一卷及其全部情节点？（挂在该卷下的章节会变成「未分卷」，不会删除章节本身）')) return;
+  const n = curNovel();
+  n.volumes = n.volumes.filter(v => v.id !== vid);
+  n.chapters.forEach(c => { if (c.volumeId === vid) c.volumeId = ''; });
+  save(); renderVolumes(); renderChapters();
+}
+function addBeat(vid){
+  const n = curNovel();
+  const v = n.volumes.find(v => v.id === vid); if(!v) return;
+  const b = { id: uid(), title: '', desc: '' };
+  v.beats.push(b);
+  save(); renderVolumes();
+  const row = document.getElementById('beat-' + b.id);
+  if(row) row.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  const ti = document.getElementById('btitle-' + b.id);
+  if(ti) ti.focus();
+}
+function removeBeat(vid, bid){
+  const n = curNovel();
+  const v = n.volumes.find(v => v.id === vid); if(!v) return;
+  v.beats = v.beats.filter(b => b.id !== bid);
+  save(); renderVolumes();
+}
+function renderVolumes(){
+  const n = curNovel();
+  const box = document.getElementById('volumeList');
+  if(!n.volumes.length){
+    box.innerHTML = '<div class="card" style="text-align:center;color:var(--ink2);padding:36px">还没有卷。点击右上角「＋ 添加一卷」，把主线拆成几个大段落。</div>';
+    return;
+  }
+  box.innerHTML = n.volumes.map((v, vi) => `
+    <div class="volume" id="vol-${v.id}">
+      <div class="volume-head">
+        <span class="vno">${vi+1}</span>
+        <input id="vtitle-${v.id}" value="${esc(v.title)}" oninput="updVolume('${v.id}','title',this.value)" placeholder="卷名，如：风起青萍">
+        <span class="vrange">${volumeRangeText(v)}</span>
+        <button class="icon-btn" title="上移本卷" onclick="moveVolume('${v.id}',-1)">▲</button>
+        <button class="icon-btn" title="下移本卷" onclick="moveVolume('${v.id}',1)">▼</button>
+        <button class="icon-btn" title="删除本卷" onclick="removeVolume('${v.id}')">🗑</button>
+      </div>
+      <div class="volume-body">
+        <input value="${esc(v.gist)}" oninput="updVolume('${v.id}','gist',this.value)"
+          placeholder="本卷主旨：这一卷要完成什么？主角的状态发生什么变化？"
+          style="width:100%;border:none;background:transparent;font-size:12.5px;color:var(--ink2);font-family:inherit;padding:4px 2px">
+        ${v.beats.map((b, bi)=>`
+          <div class="beat" id="beat-${b.id}">
+            <span class="bno">${bi+1}</span>
+            <div class="bmain">
+              <input id="btitle-${b.id}" value="${esc(b.title)}" oninput="updBeat('${v.id}','${b.id}','title',this.value)" placeholder="情节点名称，如：主角被逐出师门">
+              <textarea oninput="updBeat('${v.id}','${b.id}','desc',this.value)" placeholder="这个情节点发生什么？起因 / 冲突 / 结果，埋了什么钩子？">${esc(b.desc)}</textarea>
+            </div>
+            <button class="icon-btn" onclick="removeBeat('${v.id}','${b.id}')">✕</button>
+          </div>`).join('')}
+        <div style="margin-top:10px">
+          <button class="btn btn-ghost btn-sm" onclick="addBeat('${v.id}')">＋ 添加情节点</button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+function moveVolume(vid, dir){
+  const n = curNovel();
+  const i = n.volumes.findIndex(v => v.id === vid);
+  const j = i + dir;
+  if (i < 0 || j < 0 || j >= n.volumes.length) return;
+  const tmp = n.volumes[i]; n.volumes[i] = n.volumes[j]; n.volumes[j] = tmp;
+  save(); renderVolumes();
+}
+function updVolume(vid, field, val){
+  const n = curNovel();
+  const v = n.volumes.find(v => v.id === vid); if(!v) return;
+  v[field] = val; save();
+}
+// 卷的章节范围：由「章节→所属卷」的归属关系自动算出（单一数据源，不用手填）
+function volumeRangeText(v){
+  const n = curNovel();
+  const chs = n.chapters.filter(c => c.volumeId === v.id).sort((a, b) => a.no - b.no);
+  if (!chs.length) return '未排章';
+  if (chs.length === 1) return '第' + chs[0].no + '章 · 仅 1 章';
+  return '第' + chs[0].no + '章 ~ 第' + chs[chs.length - 1].no + '章 · 共' + chs.length + '章';
+}
+function volumeRangeShort(v, n){
+  const chs = n.chapters.filter(c => c.volumeId === v.id).sort((a, b) => a.no - b.no);
+  if (!chs.length) return '未排章';
+  if (chs.length === 1) return '第' + chs[0].no + '章';
+  return '第' + chs[0].no + '~' + chs[chs.length - 1].no + '章';
+}
+function updBeat(vid, bid, field, val){
+  const n = curNovel();
+  const v = n.volumes.find(v => v.id === vid); if(!v) return;
+  const b = v.beats.find(b => b.id === bid); if(!b) return;
+  b[field] = val; save();
+}
+
+/* ============================================================
+   章纲
+============================================================ */
+const CHAP_STATUS = ['未写','构思中','已完稿'];
+function addChapter(){
+  const n = curNovel(); if(!n) return;
+  const c = { id: uid(), no: n.chapters.length+1, title: '', volumeId: n.volumes[0]?.id || '',
+    summary: '', chars: '', target: '', status: 0 };
+  n.chapters.push(c);
+  save(); renderChapters();
+  // 滚动到新章节并聚焦标题
+  const card = document.getElementById('chap-' + c.id);
+  if(card) card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  const ti = document.getElementById('ctitle-' + c.id);
+  if(ti) ti.focus();
+}
+function removeChapter(cid){
+  if(!confirm('删除这一章的章纲？')) return;
+  const n = curNovel();
+  n.chapters = n.chapters.filter(c => c.id !== cid);
+  n.chapters.forEach((c, i) => c.no = i+1);
+  save(); renderChapters();
+}
+function moveChapter(cid, dir){
+  const n = curNovel();
+  const i = n.chapters.findIndex(c => c.id === cid);
+  const j = i + dir;
+  if (i < 0 || j < 0 || j >= n.chapters.length) return;
+  const tmp = n.chapters[i]; n.chapters[i] = n.chapters[j]; n.chapters[j] = tmp;
+  n.chapters.forEach((c, k) => c.no = k + 1);
+  save(); renderChapters();
+}
+function updChapter(cid, field, val){
+  const n = curNovel();
+  const c = n.chapters.find(c => c.id === cid); if(!c) return;
+  c[field] = val; save();
+}
+function cycleStatus(cid){
+  const n = curNovel();
+  const c = n.chapters.find(c => c.id === cid); if(!c) return;
+  if(c.status === 2 && !confirm('本章已标记「已完稿」，确定改回「未写」吗？')) return;
+  c.status = (c.status + 1) % 3;
+  save(); renderChapters();
+}
+function renderChapters(){
+  const n = curNovel();
+  const box = document.getElementById('chapterList');
+  const unassigned = n.chapters.filter(c => !c.volumeId).length;
+  document.getElementById('chapHint').innerHTML = '每章一个卡片：点卡片上的<b>状态按钮</b>可以在「未写 → 构思中 → 已完稿」之间切换。'
+    + (unassigned ? ' · <b style="color:var(--amber)">有 ' + unassigned + ' 章还没分卷</b>（在卡片上选「所属卷」）' : '');
+  // 进度汇总：完稿章节 / 总章节 + 目标字数合计
+  const pbox = document.getElementById('chapProgress');
+  if(!n.chapters.length){
+    pbox.innerHTML = '';
+  }else{
+    const done = n.chapters.filter(c => c.status === 2).length;
+    const pct = Math.round(done / n.chapters.length * 100);
+    const tsum = n.chapters.reduce((s, c) => s + (parseInt(c.target, 10) || 0), 0);
+    const totalWord = n.overview.targetWords ? (parseFloat(n.overview.targetWords) || 0) : 0;
+    pbox.innerHTML = '<div style="display:flex;align-items:center;gap:12px;font-size:12.5px;color:var(--ink2)">'
+      + '<div style="flex:1;height:10px;background:var(--line);border-radius:6px;overflow:hidden">'
+      + '<div style="height:100%;width:' + pct + '%;background:linear-gradient(90deg,var(--accent),#fbbf24);border-radius:6px;transition:width .3s"></div></div>'
+      + '<span>已完稿 <b style="color:var(--green)">' + done + '</b> / ' + n.chapters.length + ' 章（' + pct + '%）'
+      + (tsum ? ' · 章目标字数合计 <b>' + tsum + '</b> 字' : '')
+      + (totalWord ? ' · 全书目标 ' + totalWord + ' 万字' : '')
+      + '</span></div>';
+  }
+  if(!n.chapters.length){
+    box.innerHTML = '<div class="card" style="text-align:center;color:var(--ink2);padding:36px">还没有章节。点击右上角「＋ 添加一章」开始排章。</div>';
+    return;
+  }
+  box.innerHTML = n.chapters.map(c => `
+    <div class="chap" id="chap-${c.id}">
+      <span class="cno">${c.no}</span>
+      <div class="cmain">
+        <div class="cline">
+          <input class="ctitle" id="ctitle-${c.id}" value="${esc(c.title)}" oninput="updChapter('${c.id}','title',this.value)" placeholder="本章标题">
+          <select onchange="updChapter('${c.id}','volumeId',this.value)">
+            <option value="">未分卷</option>
+            ${n.volumes.map((v,i)=>`<option value="${v.id}" ${v.id===c.volumeId?'selected':''}>${i+1}. ${esc(v.title)}</option>`).join('')}
+          </select>
+          <input class="mini-input" value="${esc(c.target)}" oninput="updChapter('${c.id}','target',this.value)" placeholder="目标字数">
+          <button class="status st-${c.status}" onclick="cycleStatus('${c.id}')" title="点击切换状态">${CHAP_STATUS[c.status]}</button>
+          <button class="icon-btn" title="上移本章" onclick="moveChapter('${c.id}',-1)">▲</button>
+          <button class="icon-btn" title="下移本章" onclick="moveChapter('${c.id}',1)">▼</button>
+          <button class="icon-btn" title="删除本章" onclick="removeChapter('${c.id}')">🗑</button>
+        </div>
+        <textarea oninput="updChapter('${c.id}','summary',this.value)" placeholder="本章概要：发生什么事？视角是谁？章末钩子是什么？">${esc(c.summary)}</textarea>
+        <input value="${esc(c.chars)}" oninput="updChapter('${c.id}','chars',this.value)" placeholder="出场人物（顿号分隔）" style="font-size:12px;color:var(--ink2)">
+      </div>
+    </div>`).join('');
+}
+
+/* ============================================================
+   灵感库
+============================================================ */
+function renderIdeaNovelSelect(){
+  const opts = '<option value="">不关联作品</option>' + db.novels.map(n =>
+    `<option value="${n.id}">📖 ${esc(n.title)}</option>`).join('');
+  document.getElementById('ideaNovel').innerHTML = opts;
+  document.getElementById('ideaFilterNovel').innerHTML = '<option value="">全部作品</option>' + db.novels.map(n =>
+    `<option value="${n.id}">📖 ${esc(n.title)}</option>`).join('');
+}
+function addIdea(){
+  const text = document.getElementById('ideaText').value.trim();
+  if(!text){ alert('先写点内容再存哦～'); return; }
+  db.ideas.unshift({
+    id: uid(), text,
+    tag: document.getElementById('ideaTag').value.trim(),
+    novelId: document.getElementById('ideaNovel').value,
+    createdAt: Date.now()
+  });
+  document.getElementById('ideaText').value = '';
+  document.getElementById('ideaTag').value = '';
+  save(); renderIdeas();
+}
+function removeIdea(id){
+  if(!confirm('删除这条灵感？')) return;
+  db.ideas = db.ideas.filter(i => i.id !== id);
+  save(); renderIdeas();
+}
+function renderIdeas(){
+  // 统计
+  const total = db.ideas.length;
+  const tagSet = [...new Set(db.ideas.map(i=>i.tag).filter(Boolean))];
+  document.getElementById('ideaStats').innerHTML = `
+    <div class="stat"><div class="n">${total}</div><div class="l">💡 灵感总数</div></div>
+    <div class="stat"><div class="n">${tagSet.length}</div><div class="l">🏷 标签种类</div></div>
+    <div class="stat"><div class="n">${db.novels.length}</div><div class="l">📖 作品数</div></div>
+    <div class="stat"><div class="n">${db.novels.reduce((s,n)=>s+n.chapters.length,0)}</div><div class="l">📑 已排章节</div></div>`;
+
+  // 标签筛选
+  const tagSel = document.getElementById('ideaFilterTag');
+  const curTag = tagSel.value;
+  tagSel.innerHTML = '<option value="">全部标签</option>' + tagSet.map(t=>`<option ${t===curTag?'selected':''}>${esc(t)}</option>`).join('');
+
+  const kw = document.getElementById('ideaFilterText').value.trim();
+  const fNovel = document.getElementById('ideaFilterNovel').value;
+  const fTag = tagSel.value;
+
+  const list = db.ideas.filter(i =>
+    (!kw || i.text.includes(kw)) &&
+    (!fNovel || i.novelId === fNovel) &&
+    (!fTag || i.tag === fTag)
+  );
+  const box = document.getElementById('ideaList');
+  if(!list.length){
+    box.innerHTML = '<div class="card" style="text-align:center;color:var(--ink2);padding:36px">没有匹配的灵感。好故事往往从一个随手记下的怪念头开始 ✨</div>';
+    return;
+  }
+  box.innerHTML = list.map(i => {
+    const novel = db.novels.find(n => n.id === i.novelId);
+    const d = new Date(i.createdAt);
+    return `<div class="idea-card">
+      <div class="imain">
+        <div class="itext">${esc(i.text)}</div>
+        <div class="imeta">
+          ${i.tag ? `<span class="tag"># ${esc(i.tag)}</span>` : ''}
+          ${novel ? `<span class="tag novel">📖 ${esc(novel.title)}</span>` : ''}
+          <span class="tag date">${d.getMonth()+1}月${d.getDate()}日 ${d.getHours().toString().padStart(2,'0')}:${d.getMinutes().toString().padStart(2,'0')}</span>
+        </div>
+      </div>
+      <button class="icon-btn idel" onclick="removeIdea('${i.id}')">🗑</button>
+    </div>`;
+  }).join('');
+}
+
+/* ============================================================
+   脑图：由 总纲/细纲/章纲/灵感 实时生成的只读树状图（SVG）
+============================================================ */
+const MM_X = [0, 330, 650];
+const MM_GAP = 12;
+const MM_COLORS = ['#f97316','#8b5cf6','#2563eb','#16a34a','#db2777','#0891b2','#d97706','#7c3aed'];
+const MM_STATUS_COLOR = ['#dc2626','#d97706','#16a34a'];
+let mmState = { scale: 1, tx: 30, ty: 30, collapsed: {}, colorOf: {}, contentW: 0, contentH: 0 };
+
+function mmTrunc(s, l){
+  s = (s || '').trim().replace(/\s+/g, ' ');
+  return s.length > l ? s.slice(0, l) + '…' : s;
+}
+function mmTextW(s, size){
+  let w = 0;
+  for (const ch of (s || '')) w += (ch.charCodeAt(0) > 255) ? size : size * 0.56;
+  return w;
+}
+
+function mmBuild(){
+  const n = curNovel(); if(!n) return null;
+  const ov = n.overview || {};
+  const has = v => v && v.trim();
+  const kids = [];
+  const og = [];
+  if (has(ov.logline))    og.push({ id:'og1', label:'一句话简介', sub:mmTrunc(ov.logline, 20) });
+  if (has(ov.theme))      og.push({ id:'og2', label:'核心主题',   sub:mmTrunc(ov.theme, 20) });
+  if (has(ov.world))      og.push({ id:'og3', label:'世界观设定', sub:mmTrunc(ov.world, 20) });
+  if (has(ov.characters)) og.push({ id:'og4', label:'主要角色',   sub:mmTrunc(ov.characters, 20) });
+  if (has(ov.conflict))   og.push({ id:'og5', label:'核心冲突',   sub:mmTrunc(ov.conflict, 20) });
+  if (has(ov.mainplot))   og.push({ id:'og6', label:'主线走向',   sub:mmTrunc(ov.mainplot, 20) });
+  if (has(ov.ending))     og.push({ id:'og7', label:'结局构想',   sub:mmTrunc(ov.ending, 20) });
+  if (has(ov.foreshadow)) og.push({ id:'og8', label:'伏笔暗线',   sub:mmTrunc(ov.foreshadow, 20) });
+  if (og.length) kids.push({ id:'branch-og', label:'📖 总纲', children: og });
+
+  n.volumes.forEach((v, i) => {
+    kids.push({
+      id: v.id,
+      label: '🧩 ' + mmTrunc(v.title, 16),
+      sub: mmTrunc(v.gist, 20) || volumeRangeShort(v, n),
+      children: v.beats.map((b, bi) => ({
+        id: v.id + '-' + b.id,
+        label: mmTrunc(b.title, 18) || ('情节点 ' + (bi + 1)),
+        sub: mmTrunc(b.desc, 20)
+      }))
+    });
+  });
+
+  if (n.chapters.length){
+    kids.push({
+      id:'branch-ch', label:'📑 章纲（共 ' + n.chapters.length + ' 章）',
+      children: n.chapters.map(c => ({
+        id:'ch-' + c.id,
+        label:'第' + c.no + '章 ' + mmTrunc(c.title, 14),
+        sub: mmTrunc(c.summary, 20),
+        status: c.status
+      }))
+    });
+  }
+
+  const ideas = db.ideas.filter(i => i.novelId === n.id);
+  if (ideas.length){
+    kids.push({
+      id:'branch-id', label:'💡 关联灵感（' + ideas.length + '）',
+      children: ideas.map(i => ({ id:'id-' + i.id, label: mmTrunc(i.text, 20), sub: i.tag ? ('#' + i.tag) : '' }))
+    });
+  }
+  return { id:'root', label: mmTrunc(n.title, 16) || '未命名', children: kids };
+}
+
+function mmNodeW(node, depth){
+  if (depth === 0) return Math.min(Math.max(mmTextW(node.label, 18) + 46, 170), 300);
+  const wLabel = mmTextW(node.label, 13.5);
+  const wSub = node.sub ? mmTextW(node.sub, 11.5) : 0;
+  return Math.min(Math.max(Math.max(wLabel, wSub) + 30, 110), 280);
+}
+
+function mmLayout(node, depth, y0){
+  node.depth = depth;
+  node.x = MM_X[Math.min(depth, 2)];
+  node.w = mmNodeW(node, depth);
+  node.h = node.sub ? 48 : 32;
+  mmState.colorOf[node.id] = depth === 1 ? MM_COLORS[(node.branchIdx || 0) % MM_COLORS.length]
+                          : depth >= 2 ? mmState.colorOf['__parent__' + node.id] : '#f97316';
+  const visibleKids = (node.children && node.children.length && !mmState.collapsed[node.id])
+    ? node.children : [];
+  if (!visibleKids.length){
+    node.y = y0;
+    mmState.contentW = Math.max(mmState.contentW, node.x + node.w);
+    return y0 + node.h;
+  }
+  let y = y0, maxEnd = y0;
+  node._kidYs = [];
+  visibleKids.forEach((c, i) => {
+    if (depth >= 1) mmState.colorOf['__parent__' + c.id] = mmState.colorOf[node.id];
+    if (depth === 0) c.branchIdx = i;
+    node._kidYs.push(y);
+    maxEnd = mmLayout(c, depth + 1, y);
+    y = maxEnd + MM_GAP;
+  });
+  node.y = (y0 + maxEnd) / 2 - node.h / 2;
+  mmState.contentW = Math.max(mmState.contentW, node.x + node.w);
+  return maxEnd;
+}
+
+function mmRender(){
+  const root = mmBuild();
+  const svg = document.getElementById('mmSvg');
+  const emptyEl = document.getElementById('mmEmpty');
+  svg.innerHTML = '';
+  if (!root || (!root.children.length)){
+    emptyEl.classList.remove('hidden');
+    return;
+  }
+  emptyEl.classList.add('hidden');
+  mmState.colorOf = {};
+  mmState.contentW = 0;
+  mmState.contentH = mmLayout(root, 0, 0) + 20;
+
+  const NS = 'http://www.w3.org/2000/svg';
+  const vp = document.createElementNS(NS, 'g');
+  vp.id = 'mmViewport';
+  svg.appendChild(vp);
+
+  // pre-order flatten
+  const flat = [];
+  (function walk(node, parent){
+    flat.push({ node, parent });
+    (node.children || []).forEach(c => {
+      if (!mmState.collapsed[node.id]) walk(c, node);
+    });
+  })(root, null);
+
+  // connectors
+  flat.forEach(({ node, parent }) => {
+    if (!parent) return;
+    const y1 = parent.y + parent.h / 2, y2 = node.y + node.h / 2;
+    const x1 = parent.x + parent.w, x2 = node.x;
+    const cx = (x1 + x2) / 2;
+    const path = document.createElementNS(NS, 'path');
+    path.setAttribute('d', `M ${x1} ${y1} C ${cx} ${y1}, ${cx} ${y2}, ${x2} ${y2}`);
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke', (mmState.colorOf[node.id] || '#e0c7ad'));
+    path.setAttribute('stroke-width', '2');
+    path.setAttribute('opacity', '0.55');
+    vp.appendChild(path);
+  });
+
+  // nodes
+  flat.forEach(({ node }) => {
+    const color = mmState.colorOf[node.id] || '#f97316';
+    const g = document.createElementNS(NS, 'g');
+    g.setAttribute('class', 'mm-node');
+    g.setAttribute('transform', `translate(${node.x},${node.y})`);
+
+    const rect = document.createElementNS(NS, 'rect');
+    rect.setAttribute('width', node.w);
+    rect.setAttribute('height', node.h);
+    rect.setAttribute('rx', node.depth === 0 ? 16 : 10);
+    if (node.depth >= 2){
+      rect.setAttribute('fill', '#ffffff');
+      rect.setAttribute('stroke', node.status != null ? MM_STATUS_COLOR[node.status] : color);
+      rect.setAttribute('stroke-width', '1.8');
+    } else {
+      rect.setAttribute('fill', color);
+    }
+    g.appendChild(rect);
+
+    const label = document.createElementNS(NS, 'text');
+    label.textContent = node.label;
+    label.setAttribute('x', 14);
+    label.setAttribute('y', node.sub ? 21 : node.h / 2 + 4.5);
+    label.setAttribute('font-size', node.depth === 0 ? 17 : 13.5);
+    label.setAttribute('font-weight', '700');
+    label.setAttribute('fill', node.depth >= 2 ? '#3d2b1f' : '#ffffff');
+    label.setAttribute('font-family', 'PingFang SC, Microsoft YaHei, sans-serif');
+    g.appendChild(label);
+
+    if (node.sub){
+      const sub = document.createElementNS(NS, 'text');
+      sub.textContent = node.sub;
+      sub.setAttribute('x', 14);
+      sub.setAttribute('y', 38);
+      sub.setAttribute('font-size', 11.5);
+      sub.setAttribute('fill', node.depth >= 2 ? '#8a6f5c' : 'rgba(255,255,255,0.92)');
+      sub.setAttribute('font-family', 'PingFang SC, Microsoft YaHei, sans-serif');
+      g.appendChild(sub);
+    }
+
+    if (node.children && node.children.length){
+      const t = document.createElementNS(NS, 'text');
+      t.setAttribute('class', 'mm-toggle');
+      t.textContent = mmState.collapsed[node.id] ? '▸' : '▾';
+      t.setAttribute('x', node.w - 18);
+      t.setAttribute('y', node.sub ? 21 : node.h / 2 + 4.5);
+      t.setAttribute('fill', node.depth >= 2 ? color : '#ffffff');
+      t.setAttribute('text-anchor', 'middle');
+      g.appendChild(t);
+      g.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        mmState.collapsed[node.id] = !mmState.collapsed[node.id];
+        mmRenderKeepView();
+      });
+    }
+    vp.appendChild(g);
+  });
+
+  mmApply();
+  if (!mmState._touched) mmFit();
+}
+
+function mmApply(){
+  const vp = document.getElementById('mmViewport');
+  if (vp) vp.setAttribute('transform', `translate(${mmState.tx},${mmState.ty}) scale(${mmState.scale})`);
+}
+function mmRenderKeepView(){
+  mmState._touched = true;
+  mmRender();
+  mmState._touched = false;
+  mmApply();
+}
+function mmFit(){
+  const wrap = document.getElementById('mmWrap');
+  const pad = 30;
+  const s = Math.min((wrap.clientWidth - pad * 2) / mmState.contentW, (wrap.clientHeight - pad * 2) / mmState.contentH, 1);
+  mmState.scale = Math.max(s, 0.15);
+  mmState.tx = pad + Math.max(0, (wrap.clientWidth - pad * 2 - mmState.contentW * mmState.scale) / 2);
+  mmState.ty = pad + Math.max(0, (wrap.clientHeight - pad * 2 - mmState.contentH * mmState.scale) / 2);
+  mmState._touched = true;
+  mmApply();
+}
+function mmExpandAll(){ mmState.collapsed = {}; mmRender(); mmFit(); }
+function mmCollapseAll(){
+  const root = mmBuild(); if(!root) return;
+  root.children.forEach(c => { if (c.children && c.children.length) mmState.collapsed[c.id] = true; });
+  mmRender(); mmFit();
+}
+function mmExport(){
+  const svg = document.getElementById('mmSvg');
+  const vp = document.getElementById('mmViewport');
+  if(!vp){ alert('脑图还是空的，先去写点内容吧～'); return; }
+  // getBBox 会把当前平移/缩放也算进去，量尺寸前先临时摘掉变换
+  const oldT = vp.getAttribute('transform');
+  vp.removeAttribute('transform');
+  const bb = svg.getBBox();
+  if (oldT) vp.setAttribute('transform', oldT);
+  if (!bb || (!bb.width && !bb.height)){ alert('脑图还是空的，先去写点内容吧～'); return; }
+  const clone = svg.cloneNode(true);
+  clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+  const pad = 40;
+  clone.setAttribute('width', Math.ceil(bb.width + pad * 2));
+  clone.setAttribute('height', Math.ceil(bb.height + pad * 2));
+  clone.setAttribute('viewBox', `${bb.x - pad} ${bb.y - pad} ${bb.width + pad * 2} ${bb.height + pad * 2}`);
+  const vpg = clone.querySelector('#mmViewport');
+  if (vpg) vpg.removeAttribute('transform');
+  const xml = new XMLSerializer().serializeToString(clone);
+  const url = URL.createObjectURL(new Blob([xml], { type: 'image/svg+xml;charset=utf-8' }));
+  const img = new Image();
+  img.onload = () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = (bb.width + pad * 2) * 2;
+    canvas.height = (bb.height + pad * 2) * 2;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(2, 2);
+    ctx.drawImage(img, 0, 0);
+    URL.revokeObjectURL(url);
+    const a = document.createElement('a');
+    a.download = '《' + (curNovel() ? curNovel().title : '小说') + '》脑图.png';
+    a.href = canvas.toDataURL('image/png');
+    a.click();
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); alert('导出失败，请重试'); };
+  img.src = url;
+}
+
+/* ============================================================
+   WebDAV 云备份（经本地云桥 CloudBridge.exe）
+   浏览器受 CORS 限制无法直连坚果云 WebDAV，故由本机云桥代传。
+   桌面应用版（端口 8766）内置云桥，直接同源调用；
+   浏览器预览版则需另起 CloudBridge.exe（127.0.0.1:8765）。
+============================================================ */
+const IS_APP = (location.port === '8766');
+const BRIDGE_URL = IS_APP ? location.origin : 'http://127.0.0.1:8765';
+const DAV_KEY = 'zhigang.webdav';
+let davCfg = null;
+try{ davCfg = JSON.parse(localStorage.getItem(DAV_KEY) || 'null'); }catch(e){}
+if(!davCfg) davCfg = { user:'', pass:'', path:'织纲/织纲备份.json', lastOk:0, lastErr:'' };
+function toggleDavPass(){
+  const el = document.getElementById('davPass');
+  const show = el.type === 'password';
+  el.type = show ? 'text' : 'password';
+  document.getElementById('davPassBtn').textContent = show ? '🙈 隐藏' : '👁 显示';
+}
+function saveDavCfg(){ localStorage.setItem(DAV_KEY, JSON.stringify(davCfg)); updateCloudBadge(); }
+
+/* 侧栏常驻云备份指示：异常红 / 正常绿 / 未配置灰，点击直达云备份页 */
+function updateCloudBadge(){
+  const el = document.getElementById('cloudBadge');
+  if(!el) return;
+  if(davCfg.user && davCfg.lastErr){
+    el.textContent = '☁ 备份异常，点击处理';
+    el.style.color = 'var(--red)';
+    el.style.background = 'var(--red-soft)';
+    el.onclick = function(){ switchView('cloud'); };
+  }else if(davCfg.user){
+    el.textContent = '☁ 云端备份已开启';
+    el.style.color = 'var(--green)';
+    el.style.background = 'transparent';
+    el.onclick = function(){ switchView('cloud'); };
+  }else{
+    el.textContent = '';
+    el.style.background = 'transparent';
+    el.onclick = null;
+  }
+}
+function b64u(s){ return btoa(unescape(encodeURIComponent(s))); }
+
+function setCloudStatusUI(state, title, desc){
+  const colors = {
+    ok:  ['var(--green)', '✅'],
+    warn:['var(--amber)', '⚠️'],
+    err: ['var(--red)',   '⛔'],
+    wait:['var(--ink2)',  '⏳']
+  };
+  const c = colors[state] || colors.wait;
+  document.getElementById('cloudStatusCard').style.borderLeft = '6px solid ' + c[0];
+  document.getElementById('cloudStatusIcon').textContent = c[1];
+  document.getElementById('cloudStatusTitle').textContent = title;
+  document.getElementById('cloudStatusDesc').textContent = desc;
+}
+async function bridgeFetch(path, payload, timeoutMs){
+  const ctrl = new AbortController();
+  const t = setTimeout(function(){ ctrl.abort(); }, timeoutMs || 8000);
+  try{
+    const r = await fetch(BRIDGE_URL + path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload || {}),
+      signal: ctrl.signal
+    });
+    return await r.json();
+  } finally { clearTimeout(t); }
+}
+async function pingBridgeUI(){
+  setCloudStatusUI('wait', '检测中…', '正在联系本机云桥（' + BRIDGE_URL + '）');
+  try{
+    const r = await bridgeFetch('/ping', {}, 3000);
+    if(r && r.ok){
+      if(!davCfg.user || !davCfg.pass){
+        setCloudStatusUI('ok', '云桥已连接 ✅', '太棒了！接下来在下方填写坚果云账号和应用密码。');
+      }else if(davCfg.lastErr){
+        setCloudStatusUI('err', '云桥已连接，但备份失败', davCfg.lastErr);
+      }else if(davCfg.lastOk){
+        setCloudStatusUI('ok', '云桥已连接，自动备份运行中 🎉', '上次成功备份：' + new Date(davCfg.lastOk).toLocaleString());
+      }else{
+        setCloudStatusUI('ok', '云桥已连接 ✅', '尚未备份过，点下方「📤 立即备份一次」试试。');
+      }
+      return true;
+    }
+    throw 0;
+  }catch(e){
+    setCloudStatusUI('warn', '云桥未启动', '请打开平台文件夹里的「云桥」文件夹，双击 CloudBridge.exe（没有窗口弹出是正常的；再双击一次可停止）');
+    return false;
+  }
+}
+function fillDavForm(){
+  document.getElementById('davUser').value = davCfg.user || '';
+  document.getElementById('davPass').value = davCfg.pass || '';
+  document.getElementById('davPath').value = davCfg.path || '';
+  document.getElementById('davKeep').value = davCfg.keep || HISTORY_KEEP;
+}
+/* 规范化备份路径：去首尾空白/斜杠、压缩连续斜杠，保证前后端路径一致 */
+function normDavPath(p){
+  p = (p || '').trim();
+  p = p.replace(/\\/g, '/');           // 反斜杠转正斜杠
+  p = p.replace(/\/+/g, '/');          // 压缩连续斜杠
+  p = p.replace(/^\/+|\/+$/g, '');     // 去首尾斜杠
+  if(!p) return '织纲/织纲备份.json';
+  // 末尾不是 .json 文件名（比如只填了目录），自动补默认文件名
+  if(!/\.json$/i.test(p)) p = p.replace(/\/+$/, '') + '/织纲备份.json';
+  return p;
+}
+function updKeep(v){
+  let k = parseInt(v, 10);
+  if(isNaN(k)) k = HISTORY_KEEP;
+  k = Math.max(3, Math.min(99, k));
+  davCfg.keep = k;
+  document.getElementById('davKeep').value = k;
+  saveDavCfg();
+}
+async function testDav(){
+  const user = document.getElementById('davUser').value.trim();
+  const pass = document.getElementById('davPass').value.trim();
+  const path = normDavPath(document.getElementById('davPath').value);
+  if(!user || !pass){ alert('先填账号和应用密码哦～'); return; }
+  setCloudStatusUI('wait', '正在连接坚果云…', '通过云桥验证账号和应用密码');
+  try{
+    const r = await bridgeFetch('/test', { user:user, pass:pass }, 25000);
+    if(r && r.ok){
+      davCfg.user = user; davCfg.pass = pass; davCfg.path = path; davCfg.lastErr = '';
+      saveDavCfg();
+      setCloudStatusUI('ok', '连接成功，已保存 ✅', '以后每次修改都会自动备份到坚果云：' + path);
+    }else{
+      const hint = (r && r.hint === 'invalid_credentials')
+        ? '账号或应用密码不正确。注意：应用密码要在坚果云网页版「账户信息 → 安全选项 → 第三方应用管理」里单独生成，不是登录密码。'
+        : '请检查云桥是否已启动，或稍后再试。';
+      setCloudStatusUI('err', '连接失败' + (r && r.http ? '（HTTP ' + r.http + '）' : ''), hint);
+    }
+  }catch(e){
+    setCloudStatusUI('warn', '云桥没反应', IS_APP ? '内置云桥异常，请重启本程序' : '先启动云桥：双击「云桥」文件夹里的 CloudBridge.exe');
+  }
+}
+async function backupNow(){
+  if(!davCfg.user || !davCfg.pass){ alert('请先在第二步里「测试连接并保存」。'); return; }
+  setCloudStatusUI('wait', '正在备份到坚果云…', '通过云桥上传中，一般需要几秒钟');
+  try{
+    const r = await backupWithHistory();
+    if(r && r.ok){
+      davCfg.lastOk = Date.now(); davCfg.lastErr = '';
+      saveDavCfg();
+      setCloudStatusUI('ok', '备份成功 ✅', '已上传到坚果云：' + davCfg.path + '，并保留历史版本（' + new Date().toLocaleTimeString() + '）');
+    }else{
+      davCfg.lastErr = (r && r.hint === 'invalid_credentials')
+        ? '账号或应用密码不正确'
+        : ('备份失败' + (r && r.http ? '（HTTP ' + r.http + '）' : ''));
+      saveDavCfg();
+      setCloudStatusUI('err', '备份失败', davCfg.lastErr + ' —— 常见原因：账号/应用密码错误，或坚果云空间已满/超出访问频率限制');
+    }
+  }catch(e){
+    setCloudStatusUI('warn', '云桥没反应', IS_APP ? '内置云桥异常，请重启本程序' : '先启动云桥：双击「云桥」文件夹里的 CloudBridge.exe');
+  }
+}
+function b64dText(b64){
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder('utf-8').decode(bytes);
+}
+/* 应用恢复结果（restoreFromCloud 与 restoreVersion 共用） */
+function applyRestoreResult(r, notFoundDesc){
+  if(r && r.ok){
+    const data = normalizeData((function(){
+      try{ return JSON.parse(b64dText(r.b64)); }catch(e){ return null; }
+    })());
+    if(!data){
+      setCloudStatusUI('err', '云端文件格式不对', '这个文件不是织纲的备份，检查一下备份路径是否填错');
+      return false;
+    }
+    db = data;
+    curNovelId = null;
+    save(); renderSidebar(); renderIdeaNovelSelect(); switchView('welcome');
+    davCfg.lastOk = Date.now(); davCfg.lastErr = ''; saveDavCfg();
+    setCloudStatusUI('ok', '恢复成功 ✅', '已载入 ' + data.novels.length + ' 本作品、' + data.ideas.length + ' 条灵感');
+    alert('恢复成功！共 ' + data.novels.length + ' 本作品、' + data.ideas.length + ' 条灵感。');
+    return true;
+  }
+  if(r && r.http === 404){
+    setCloudStatusUI('err', '云端没有找到备份文件', notFoundDesc);
+  }else{
+    setCloudStatusUI('err', '恢复失败', (r && r.hint === 'invalid_credentials')
+      ? '账号或应用密码不正确'
+      : ('HTTP ' + ((r && r.http) || '?')));
+  }
+  return false;
+}
+async function restoreFromCloud(){
+  if(!davCfg.user || !davCfg.pass){ alert('请先在第二步里「测试连接并保存」。'); return; }
+  if(!confirm('☁ 将从坚果云下载【最新备份】，并【覆盖】本机当前全部数据。\n\n想恢复到更早的某个时间点？用下方「🕘 历史版本恢复」。\n\n建议先点「⬇ 导出备份文件」留一个本地副本。确定恢复？')) return;
+  setCloudStatusUI('wait', '正在从坚果云下载备份…', '');
+  try{
+    const r = await bridgeFetch('/restore', { user: davCfg.user, pass: davCfg.pass, path: davCfg.path }, 40000);
+    applyRestoreResult(r, '路径「' + davCfg.path + '」下没有文件，先点「📤 立即备份一次」');
+  }catch(e){
+    setCloudStatusUI('warn', '云桥没反应', IS_APP ? '内置云桥异常，请重启本程序' : '先启动云桥：双击「云桥」文件夹里的 CloudBridge.exe');
+  }
+}
+/* 列出云端历史版本（时间戳文件，按新→旧排序） */
+async function listCloudBackups(){
+  const box = document.getElementById('backupList');
+  if(!davCfg.user || !davCfg.pass){
+    box.innerHTML = '<div style="color:var(--ink2);font-size:13px;line-height:1.9">⚙️ 先在上方<b>第二步</b>里填好坚果云账号和应用密码，历史版本列表就会出现在这里。</div>';
+    return;
+  }
+  box.innerHTML = '<div style="color:var(--ink2);font-size:13px">正在列出云端历史版本…</div>';
+  try{
+    const r = await bridgeFetch('/list', { user: davCfg.user, pass: davCfg.pass, dir: historyDir() }, 30000);
+    if(!(r && r.ok)){
+      box.innerHTML = '<div style="color:var(--red);font-size:13px">列出失败：'
+        + ((r && r.hint === 'invalid_credentials') ? '账号或应用密码不正确'
+          : (r && r.hint === 'not_found') ? '云端还没有「历史备份」文件夹，再自动备份一次就会生成'
+          : 'HTTP ' + ((r && r.http) || '?')) + '</div>';
+      return;
+    }
+    const files = (r.files || []).slice().sort((a, b) => a.name < b.name ? 1 : -1);
+    if(!files.length){
+      box.innerHTML = '<div style="color:var(--ink2);font-size:13px">还没有历史版本——每次自动备份都会生成一份，继续写作即可。</div>';
+      return;
+    }
+    box.innerHTML = files.map(f => {
+      const m = f.name.match(/(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})/);
+      const time = m ? (m[1] + '-' + m[2] + '-' + m[3] + ' ' + m[4] + ':' + m[5] + ':' + m[6]) : f.name;
+      const kb = f.size > 1024 ? (f.size / 1024).toFixed(1) + ' KB' : f.size + ' B';
+      const safe = f.name.replace(/[^\w\-.一-龥]/g, '');
+      return '<div style="display:flex;align-items:center;gap:10px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:6px;font-size:13px;background:var(--bg2)">'
+        + '<span style="flex:1">🕘 <b>' + esc(time) + '</b>　<span style="color:var(--ink2)">' + kb + '</span></span>'
+        + '<button class="btn btn-ghost btn-sm" onclick="restoreVersion(\'' + safe + '\')">恢复此版本</button>'
+        + '</div>';
+    }).join('');
+  }catch(e){
+    box.innerHTML = '<div style="color:var(--red);font-size:13px">云桥没反应，请确认云桥在运行</div>';
+  }
+}
+async function restoreVersion(name){
+  if(!davCfg.user || !davCfg.pass){ alert('请先在第二步里「测试连接并保存」。'); return; }
+  if(!confirm('☁ 将恢复历史版本「' + name + '」，并【覆盖】本机当前全部数据。\n\n建议先点「⬇ 导出备份文件」留一个本地副本。确定恢复？')) return;
+  setCloudStatusUI('wait', '正在下载历史版本…', name);
+  try{
+    const r = await bridgeFetch('/restore', { user: davCfg.user, pass: davCfg.pass, path: historyDir() + '/' + name }, 40000);
+    if(applyRestoreResult(r, '历史版本「' + name + '」不存在，可能已被自动清理')) listCloudBackups();
+  }catch(e){
+    setCloudStatusUI('warn', '云桥没反应', IS_APP ? '内置云桥异常，请重启本程序' : '先启动云桥：双击「云桥」文件夹里的 CloudBridge.exe');
+  }
+}
+/* ---------- 版本化备份：最新文件 + 带时间戳的历史版本 ---------- */
+const HISTORY_KEEP = 10;
+function historyDir(){
+  const p = normDavPath(davCfg.path);
+  const i = p.lastIndexOf('/');
+  return i >= 0 ? p.slice(0, i) + '/历史备份' : '历史备份';
+}
+function historyName(){
+  const d = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  return '织纲-' + d.getFullYear() + pad(d.getMonth()+1) + pad(d.getDate())
+       + '-' + pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds()) + '.json';
+}
+async function davUpload(path){
+  return await bridgeFetch('/backup', {
+    user: davCfg.user, pass: davCfg.pass, path,
+    b64: b64u(JSON.stringify(db))
+  }, 40000);
+}
+// 备份主流程：先更新「最新备份」，再追加一份时间戳历史版本，并清理超龄旧版本
+async function backupWithHistory(){
+  const r = await davUpload(davCfg.path);
+  if(!(r && r.ok)) return r;
+  try{
+    await davUpload(historyDir() + '/' + historyName());
+    const l = await bridgeFetch('/list', { user: davCfg.user, pass: davCfg.pass, dir: historyDir() }, 30000);
+    if(l && l.ok && Array.isArray(l.files) && l.files.length > (davCfg.keep || HISTORY_KEEP)){
+      const sorted = l.files.slice().sort((a, b) => a.name < b.name ? -1 : 1);
+      for(let k = 0; k < sorted.length - (davCfg.keep || HISTORY_KEEP); k++){
+        await bridgeFetch('/delete', { user: davCfg.user, pass: davCfg.pass, path: historyDir() + '/' + sorted[k].name }, 20000);
+      }
+    }
+  }catch(e){/* 历史版本失败不影响主备份 */}
+  return r;
+}
+let davTimer = null;
+function scheduleDavBackup(){
+  if(!davCfg.user || !davCfg.pass) return;
+  clearTimeout(davTimer);
+  davTimer = setTimeout(async function(){
+    try{
+      const r = await backupWithHistory();
+      if(r && r.ok){ davCfg.lastOk = Date.now(); davCfg.lastErr = ''; }
+      else davCfg.lastErr = (r && r.hint === 'invalid_credentials') ? '账号或应用密码不正确' : ('HTTP ' + ((r && r.http) || '?'));
+    }catch(e){ davCfg.lastErr = '云桥未启动'; }
+    saveDavCfg();
+  }, 8000);
+}
+function clearDav(){
+  if(!confirm('清除本机保存的坚果云账号和应用密码？（云端已存的备份文件不受影响）')) return;
+  davCfg = { user:'', pass:'', path: davCfg.path, lastOk:0, lastErr:'' };
+  saveDavCfg(); fillDavForm();
+  setCloudStatusUI('warn', '已清除', '账号和应用密码已从本机浏览器中删除');
+}
+
+/* ============================================================
+   导出 / 导入
+============================================================ */
+function exportData(){
+  const blob = new Blob([JSON.stringify(db, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '织纲-备份-' + new Date().toISOString().slice(0,10) + '.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+function importData(){ document.getElementById('importFile').click(); }
+function handleImport(ev){
+  const f = ev.target.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try{
+      const data = normalizeData(JSON.parse(r.result));
+      if(!data) throw 0;
+      if(!confirm('导入将覆盖当前全部数据（作品 ' + data.novels.length + ' 本、灵感 ' + data.ideas.length + ' 条），确定？')) return;
+      db = data;
+      curNovelId = null;
+      save(); renderSidebar(); renderIdeaNovelSelect(); switchView('welcome');
+      alert('导入成功！');
+    }catch(e){ alert('文件格式不对，导入失败。'); }
+  };
+  r.readAsText(f);
+  ev.target.value = '';
+}
+
+/* ============================================================
+   初始化
+============================================================ */
+renderSidebar();
+renderIdeaNovelSelect();
+switchView('welcome');
+updateCloudBadge();
+if(IS_APP){ var bc = document.getElementById('bridgeStepCard'); if(bc) bc.style.display = 'none'; }
+
+/* 脑图视口交互：拖拽平移 + 滚轮缩放 */
+(function mmInit(){
+  const svg = document.getElementById('mmSvg');
+  let dragging = false, sx = 0, sy = 0, stx = 0, sty = 0;
+  svg.addEventListener('mousedown', function(e){
+    if (e.target.closest && e.target.closest('.mm-node')) return;
+    dragging = true; sx = e.clientX; sy = e.clientY;
+    stx = mmState.tx; sty = mmState.ty; e.preventDefault();
+  });
+  window.addEventListener('mousemove', function(e){
+    if (!dragging) return;
+    mmState.tx = stx + (e.clientX - sx);
+    mmState.ty = sty + (e.clientY - sy);
+    mmState._touched = true; mmApply();
+  });
+  window.addEventListener('mouseup', function(){ dragging = false; });
+  svg.addEventListener('wheel', function(e){
+    e.preventDefault();
+    const r = svg.getBoundingClientRect();
+    const mx = e.clientX - r.left, my = e.clientY - r.top;
+    const ns = Math.min(2.5, Math.max(0.15, mmState.scale * (e.deltaY < 0 ? 1.12 : 0.89)));
+    const k = ns / mmState.scale;
+    mmState.tx = mx - (mx - mmState.tx) * k;
+    mmState.ty = my - (my - mmState.ty) * k;
+    mmState.scale = ns; mmState._touched = true; mmApply();
+  }, { passive: false });
+})();
+</script>
+</body>
+</html>
