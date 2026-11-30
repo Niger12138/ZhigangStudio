@@ -284,6 +284,33 @@
   .stat .l{font-size:12px;color:var(--ink2);margin-top:2px}
   .hidden{display:none!important}
 
+  /* ---------- Characters ---------- */
+  .char-card{
+    display:flex;gap:14px;align-items:flex-start;padding:16px 18px;border-radius:12px;
+    background:var(--card);border:1px solid var(--line);margin-bottom:12px;box-shadow:var(--shadow);
+  }
+  .char-avatar{
+    width:46px;height:46px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;
+    font-size:20px;font-weight:700;color:#fff;background:linear-gradient(135deg,var(--accent),#f97316);
+  }
+  .char-main{flex:1;min-width:0}
+  .char-name-row{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+  .char-name{font-weight:800;font-size:16px;color:var(--ink);border:none;background:transparent;font-family:inherit;padding:2px 4px;border-radius:6px;flex:1;min-width:120px}
+  .char-name:focus{outline:none;background:var(--bg2);border:1px solid var(--accent)}
+  .char-desc{width:100%;min-height:56px;resize:vertical;border:1px solid var(--line);border-radius:8px;background:var(--bg2);font-family:inherit;font-size:13px;line-height:1.7;color:var(--ink);padding:8px 10px}
+  .char-desc:focus{outline:none;border-color:var(--accent)}
+  .char-desc::placeholder{color:var(--ink2)}
+  .char-empty{text-align:center;color:var(--ink2);padding:40px;font-size:13px}
+  /* 写作侧栏里的人物标签 chip */
+  .char-chip{
+    display:inline-flex;align-items:center;gap:4px;padding:4px 11px;border-radius:99px;cursor:pointer;
+    background:var(--accent-soft);color:#9a3412;font-size:12.5px;font-weight:600;margin:0 5px 6px 0;
+    border:1px solid transparent;transition:all .12s;user-select:none;
+  }
+  .char-chip:hover{background:var(--accent);color:#fff}
+  .char-chip.selected{background:var(--accent);color:#fff;border-color:#9a3412;box-shadow:0 0 0 2px rgba(234,88,12,.3)}
+  .char-chip .hint{font-size:10px;opacity:.7}
+
   /* ---------- Mind map ---------- */
   #mmWrap{
     position:relative;height:640px;border-radius:var(--radius);
@@ -365,6 +392,7 @@
           <button class="tab active" data-tab="overview" onclick="switchTab('overview')">📖 总纲</button>
           <button class="tab" data-tab="volumes" onclick="switchTab('volumes')">🧩 细纲</button>
           <button class="tab" data-tab="chapters" onclick="switchTab('chapters')">📑 章纲</button>
+          <button class="tab" data-tab="characters" onclick="switchTab('characters')">👥 人物</button>
           <button class="tab" data-tab="mindmap" onclick="switchTab('mindmap')">🗺 脑图</button>
         </div>
         <div class="spacer"></div>
@@ -439,6 +467,16 @@
             <svg id="mmSvg" xmlns="http://www.w3.org/2000/svg"></svg>
             <div id="mmEmpty" class="hidden" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--ink2);font-size:13px">这本书还是一张白纸——去总纲里写点什么，脑图就长出来了 🌱</div>
           </div>
+        </div>
+
+        <!-- ===== 人物库 ===== -->
+        <div id="tab-characters" class="hidden">
+          <div class="row" style="margin-bottom:14px">
+            <span style="color:var(--ink2);font-size:13px">为你的角色建立<b>人物卡</b>：外貌、性格、欲望、弱点……写正文时在侧栏<b>双击人物名插入、三击跳转到这里</b>。</span>
+            <div class="spacer"></div>
+            <button class="btn btn-primary btn-sm" onclick="addCharacter()">＋ 添加人物</button>
+          </div>
+          <div id="characterList"></div>
         </div>
 
       </div>
@@ -571,9 +609,12 @@ function normalizeData(d){
     n.overview = n.overview || {};
     n.volumes = Array.isArray(n.volumes) ? n.volumes : [];
     n.chapters = Array.isArray(n.chapters) ? n.chapters : [];
+    n.characters = Array.isArray(n.characters) ? n.characters : [];
     n.volumes.forEach(v => { if(v) v.beats = Array.isArray(v.beats) ? v.beats : []; });
     // 章节补齐正文字段（旧版数据没有 content，缺了会导致正文功能报错）
     n.chapters.forEach(c => { if(c) c.content = typeof c.content === 'string' ? c.content : ''; });
+    // 人物补齐设定字段
+    n.characters.forEach(ch => { if(ch){ ch.name = typeof ch.name === 'string' ? ch.name : ''; ch.desc = typeof ch.desc === 'string' ? ch.desc : ''; } });
   });
   return d;
 }
@@ -640,9 +681,10 @@ function switchTab(tab){
   if(tab === 'mindmap'){ mmState._touched = false; mmRender(); }
   if(tab === 'volumes'){ renderVolumes(); }
   if(tab === 'chapters'){ renderChapters(); }
+  if(tab === 'characters'){ renderCharacters(); }
 }
 function showTab(tab){
-  ['overview','volumes','chapters','mindmap'].forEach(t =>
+  ['overview','volumes','chapters','characters','mindmap'].forEach(t =>
     document.getElementById('tab-'+t).classList.toggle('hidden', t !== tab));
 }
 function esc(s){ return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
@@ -655,7 +697,7 @@ function createNovel(){
   if(title === null) return;
   const n = {
     id: uid(), title: title.trim() || '未命名小说', createdAt: Date.now(),
-    overview: {}, volumes: [], chapters: []
+    overview: {}, volumes: [], chapters: [], characters: []
   };
   db.novels.push(n);
   save(); renderSidebar();
@@ -927,6 +969,99 @@ function wordCount(s){
   return (s.replace(/\s+/g, '')).length;
 }
 
+// 渲染「出场人物」为可点击标签。来源：人物库 + 章节 chars 字段（按名字去重）
+function renderCharChips(c){
+  const n = curNovel();
+  const names = [];
+  // 人物库里的人物排前面
+  if(n && n.characters.length){
+    n.characters.forEach(ch => { if(ch.name && ch.name.trim()) names.push(ch.name.trim()); });
+  }
+  // 章节 chars 字段里的名字（人物库没有的补进来）
+  parseCharNames(c.chars).forEach(name => {
+    if(!names.includes(name)) names.push(name);
+  });
+  if(!names.length) return '<span class="ws-empty">未填写（去「👥 人物」建人物卡，或在本章卡片填出场人物）</span>';
+  return '<div style="display:flex;flex-wrap:wrap;align-items:center">' +
+    names.map(name => {
+      const inLib = n && n.characters.some(ch => ch.name.trim() === name);
+      const tip = inLib ? '双击插入 · 三击看设定' : '双击插入 · 三击需先在人物库添加';
+      return `<span class="char-chip" data-name="${esc(name)}" title="${esc(tip)}">${esc(name)}${inLib?'':'<span class="hint">＋</span>'}</span>`;
+    }).join('') +
+    '</div>';
+}
+
+// 单击/双击/三击的统一判断：靠时间窗口内点击次数区分
+let charClickState = { name: null, count: 0, timer: null };
+
+function handleCharChipClick(e){
+  const chip = e.currentTarget;
+  const name = chip.dataset.name;
+  const st = charClickState;
+
+  // 高亮当前 chip
+  document.querySelectorAll('.char-chip').forEach(el => el.classList.remove('selected'));
+  chip.classList.add('selected');
+
+  // 若和上次点击的是同一个名字，且在时间窗口内，计数累加
+  if(st.name === name && st.timer){
+    st.count++;
+    clearTimeout(st.timer);
+  } else {
+    st.name = name; st.count = 1;
+  }
+
+  // 设置一个短时间窗口，等用户是否继续点击
+  st.timer = setTimeout(() => {
+    if(st.count === 1){
+      // 单击：仅选中（已高亮）
+    } else if(st.count === 2){
+      charChipDblClick(e, name);
+    } else if(st.count >= 3){
+      charChipTriClick(e, name);
+    }
+    st.count = 0; st.timer = null; st.name = null;
+  }, 300);
+}
+
+// 双击插入正文光标处
+function charChipDblClick(e, name){
+  const ta = document.getElementById('writerText'); if(!ta) return;
+  const s = ta.selectionStart, en = ta.selectionEnd;
+  ta.value = ta.value.slice(0, s) + name + ta.value.slice(en);
+  const pos = s + name.length;
+  ta.setSelectionRange(pos, pos);
+  ta.focus();
+  // 触发实时统计
+  const cnt = wordCount(ta.value);
+  document.getElementById('writerCount').textContent = cnt;
+  clearTimeout(writeTimer);
+  writeTimer = setTimeout(() => { persistWriter(); }, 400);
+}
+
+// 三击跳转人物设定
+function charChipTriClick(e, name){
+  const n = curNovel(); if(!n) return;
+  const ch = n.characters.find(x => x.name.trim() === name);
+  if(!ch){
+    alert('人物「' + name + '」还没有人物卡。\n先点「👥 人物」标签页，添加这个人物并写好设定吧。');
+    return;
+  }
+  // 关闭写作弹层（保存正文），切到人物库并滚动到对应人物卡
+  closeWriter();
+  switchTab('characters');
+  renderCharacters();
+  setTimeout(() => {
+    const card = document.getElementById('char-' + ch.id);
+    if(card){
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      card.style.borderColor = 'var(--accent)';
+      card.style.boxShadow = '0 0 0 3px rgba(234,88,12,.25)';
+      setTimeout(() => { card.style.borderColor=''; card.style.boxShadow=''; }, 1600);
+    }
+  }, 50);
+}
+
 function openWriter(cid){
   const n = curNovel(); if(!n) return;
   const c = n.chapters.find(x => x.id === cid); if(!c) return;
@@ -949,14 +1084,23 @@ function openWriter(cid){
         <div class="writer-side" id="writerSide">
           <h4>📌 本章概要</h4>
           <div class="ws-text">${esc(c.summary) || '<span class="ws-empty">还没有写概要，去章纲里补一条吧。</span>'}</div>
-          <h4 style="margin-top:14px">👥 出场人物</h4>
-          <div class="ws-text">${esc(c.chars) || '<span class="ws-empty">未填写</span>'}</div>
+          <h4 style="margin-top:14px">👥 出场人物 <span style="font-weight:400;opacity:.7">（双击插入 · 三击看设定）</span></h4>
+          <div class="ws-text" id="writerChars">${renderCharChips(c)}</div>
           <h4 style="margin-top:14px">🎯 目标字数</h4>
           <div class="ws-text">${esc(c.target) || '<span class="ws-empty">未填写</span>'} 字</div>
         </div>
       </div>
     </div>`;
   document.body.appendChild(overlay);
+
+  // 事件委托：绑定出场人物标签的点击（单击选中 / 双击插入 / 三击跳转）
+  const side = document.getElementById('writerSide');
+  if(side){
+    side.addEventListener('click', e => {
+      const chip = e.target.closest('.char-chip');
+      if(chip){ handleCharChipClick({ currentTarget: chip }); }
+    });
+  }
 
   const ta = document.getElementById('writerText');
   // 实时统计 + 防抖保存
@@ -1039,6 +1183,55 @@ function exportManuscript(){
   a.click();
   a.remove();
   URL.revokeObjectURL(a.href);
+}
+
+/* ============================================================
+   人物库
+============================================================ */
+function addCharacter(){
+  const n = curNovel(); if(!n) return;
+  const ch = { id: uid(), name: '', desc: '' };
+  n.characters.push(ch);
+  save(); renderCharacters();
+  const nameEl = document.getElementById('cname-' + ch.id);
+  if(nameEl){ nameEl.focus(); }
+}
+function removeCharacter(cid){
+  const n = curNovel(); if(!n) return;
+  const ch = n.characters.find(c => c.id === cid); if(!ch) return;
+  if(!confirm('删除人物「' + (ch.name || '未命名') + '」？')) return;
+  n.characters = n.characters.filter(c => c.id !== cid);
+  save(); renderCharacters();
+}
+function updCharacter(cid, field, val){
+  const n = curNovel(); if(!n) return;
+  const ch = n.characters.find(c => c.id === cid); if(!ch) return;
+  ch[field] = val; save();
+}
+function renderCharacters(){
+  const n = curNovel();
+  const box = document.getElementById('characterList');
+  if(!n || !n.characters.length){
+    box.innerHTML = '<div class="char-empty">还没有人物。点击右上角「＋ 添加人物」建立第一张人物卡。</div>';
+    return;
+  }
+  box.innerHTML = n.characters.map(ch => `
+    <div class="char-card" id="char-${ch.id}">
+      <div class="char-avatar">${esc((ch.name || '?').slice(0,1))}</div>
+      <div class="char-main">
+        <div class="char-name-row">
+          <input class="char-name" id="cname-${ch.id}" value="${esc(ch.name)}" placeholder="人物名字" oninput="updCharacter('${ch.id}','name',this.value)">
+          <button class="icon-btn" title="删除人物" onclick="removeCharacter('${ch.id}')">🗑</button>
+        </div>
+        <textarea class="char-desc" placeholder="人物设定：外貌 / 性格 / 欲望 / 弱点 / 关键台词……" oninput="updCharacter('${ch.id}','desc',this.value)">${esc(ch.desc)}</textarea>
+      </div>
+    </div>`).join('');
+}
+
+// 从某章的「出场人物」文本（顿号分隔）解析出人物名列表
+function parseCharNames(s){
+  if(!s) return [];
+  return s.split(/[、,，;；\s]+/).map(x => x.trim()).filter(Boolean);
 }
 
 /* ============================================================
