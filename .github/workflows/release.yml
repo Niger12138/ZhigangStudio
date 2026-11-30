@@ -1,0 +1,50 @@
+name: Build & Release
+
+# 触发时机：推送 v 开头的 tag（如 v1.0.0、v1.1.0）时自动构建并发布 Release
+# 用法：本地执行 `git tag v1.1.0 && git push origin v1.1.0` 即可自动出 Release
+on:
+  push:
+    tags:
+      - 'v*'
+
+# 显式设置权限：发布 Release 需要 contents: write
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout 代码
+        uses: actions/checkout@v4
+
+      - name: 安装 .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: 发布单文件 exe（win-x64 自包含）
+        run: |
+          cd app-src
+          dotnet publish -c Release -r win-x64 \
+            --self-contained true \
+            -p:PublishSingleFile=true \
+            -p:IncludeNativeLibrariesForSelfExtract=true \
+            -p:EnableCompressionInSingleFile=true \
+            -p:PublishDir=../publish
+          cd ..
+          # 产物重命名为带版本号的文件名，方便下载者识别
+          VERSION="${GITHUB_REF_NAME#v}"
+          mv publish/ZhigangStudio.exe "ZhigangStudio-v${VERSION}-win-x64.exe"
+          echo "构建完成，产物："
+          ls -la ZhigangStudio-*.exe
+
+      - name: 创建 Release 并上传 exe
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ZhigangStudio-*.exe
+          generate_release_notes: true
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
