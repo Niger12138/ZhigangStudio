@@ -12,6 +12,13 @@
     <AssemblyTitle>Zhigang Studio</AssemblyTitle>
     <AssemblyProduct>织纲 · 小说大纲创作台</AssemblyProduct>
     <ApplicationIcon>app_icon.ico</ApplicationIcon>
+
+    <!-- 单文件自包含发布：产出可独立运行的单个 exe（桌面直接双击即可用，无需依赖旁边的 DLL） -->
+    <PublishSingleFile>true</PublishSingleFile>
+    <SelfContained>true</SelfContained>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
   </PropertyGroup>
 
   <ItemGroup>

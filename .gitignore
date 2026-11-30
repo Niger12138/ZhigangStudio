@@ -3,6 +3,7 @@ app-src/bin/
 app-src/obj/
 bridge-src/bin/
 bridge-src/obj/
+织纲-single/
 
 # 运行时日志
 *.log

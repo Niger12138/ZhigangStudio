@@ -214,6 +214,45 @@
   .st-2{background:var(--green-soft);color:var(--green)}
   .mini-input{width:90px;font-size:12px;color:var(--ink2)}
 
+  /* ---------- 正文写作 ---------- */
+  .write-btn{
+    border:none;cursor:pointer;font-size:12px;font-weight:700;padding:4px 12px;border-radius:8px;
+    background:linear-gradient(135deg,var(--accent),#f97316);color:#fff;flex:none;transition:filter .15s;
+  }
+  .write-btn:hover{filter:brightness(1.08)}
+  .word-badge{
+    font-size:11px;color:var(--ink2);padding:3px 9px;border-radius:99px;background:var(--bg2);flex:none;white-space:nowrap;
+  }
+  .word-badge b{color:var(--accent)}
+  .writer-overlay{
+    position:fixed;inset:0;background:rgba(20,14,8,.55);backdrop-filter:blur(3px);
+    display:flex;align-items:center;justify-content:center;z-index:200;padding:20px;
+  }
+  .writer-panel{
+    width:100%;max-width:860px;height:100%;max-height:92vh;display:flex;flex-direction:column;
+    background:var(--writer-bg,#fdf8f0);border-radius:16px;box-shadow:0 24px 80px rgba(0,0,0,.35);overflow:hidden;
+  }
+  .writer-head{
+    display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--line);
+    background:var(--card);flex:none;
+  }
+  .writer-head .wtitle{flex:1;font-weight:700;font-size:15px;color:var(--ink);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .writer-head .wcount{font-size:12.5px;color:var(--ink2);white-space:nowrap}
+  .writer-head .wcount b{color:var(--accent);font-size:15px}
+  .writer-body{flex:1;display:flex;min-height:0}
+  .writer-text{
+    flex:1;resize:none;border:none;outline:none;background:transparent;color:#3b2a1a;
+    font-family:"Georgia","Songti SC","SimSun",serif;font-size:17px;line-height:2;padding:24px 30px;
+    min-height:0;
+  }
+  .writer-text::placeholder{color:#c4b5a0}
+  .writer-side{
+    width:220px;border-left:1px solid var(--line);padding:16px;overflow-y:auto;background:var(--card);flex:none;
+  }
+  .writer-side h4{margin:0 0 8px;font-size:12px;color:var(--ink2);font-weight:700}
+  .writer-side .ws-text{font-size:12.5px;line-height:1.7;color:var(--ink);white-space:pre-wrap}
+  .writer-side .ws-empty{font-size:12px;color:var(--ink2);font-style:italic}
+
   /* ---------- Ideas ---------- */
   .idea-card{
     background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
@@ -380,6 +419,7 @@
             <span id="chapHint" style="color:var(--ink2);font-size:13px">每章一个卡片：点卡片上的<b>状态按钮</b>可以在「未写 → 构思中 → 已完稿」之间切换。</span>
             <div id="chapProgress" style="margin-top:10px"></div>
             <div class="spacer"></div>
+            <button class="btn btn-ghost btn-sm" onclick="exportManuscript()">📄 导出正文</button>
             <button class="btn btn-primary btn-sm" onclick="addChapter()">＋ 添加一章</button>
           </div>
           <div id="chapterList"></div>
@@ -532,6 +572,8 @@ function normalizeData(d){
     n.volumes = Array.isArray(n.volumes) ? n.volumes : [];
     n.chapters = Array.isArray(n.chapters) ? n.chapters : [];
     n.volumes.forEach(v => { if(v) v.beats = Array.isArray(v.beats) ? v.beats : []; });
+    // 章节补齐正文字段（旧版数据没有 content，缺了会导致正文功能报错）
+    n.chapters.forEach(c => { if(c) c.content = typeof c.content === 'string' ? c.content : ''; });
   });
   return d;
 }
@@ -783,7 +825,7 @@ const CHAP_STATUS = ['未写','构思中','已完稿'];
 function addChapter(){
   const n = curNovel(); if(!n) return;
   const c = { id: uid(), no: n.chapters.length+1, title: '', volumeId: n.volumes[0]?.id || '',
-    summary: '', chars: '', target: '', status: 0 };
+    summary: '', chars: '', target: '', status: 0, content: '' };
   n.chapters.push(c);
   save(); renderChapters();
   // 滚动到新章节并聚焦标题
@@ -865,8 +907,138 @@ function renderChapters(){
         </div>
         <textarea oninput="updChapter('${c.id}','summary',this.value)" placeholder="本章概要：发生什么事？视角是谁？章末钩子是什么？">${esc(c.summary)}</textarea>
         <input value="${esc(c.chars)}" oninput="updChapter('${c.id}','chars',this.value)" placeholder="出场人物（顿号分隔）" style="font-size:12px;color:var(--ink2)">
+        <div style="display:flex;align-items:center;gap:8px">
+          <button class="write-btn" onclick="openWriter('${c.id}')" title="进入全屏写作">✏️ 写正文</button>
+          <span class="word-badge">正文 <b>${wordCount(c.content)}</b> 字</span>
+        </div>
       </div>
     </div>`).join('');
+}
+
+/* ============================================================
+   正文写作（全屏沉浸式编辑器）
+============================================================ */
+let writingCid = null;   // 当前正在写作的章节 id
+let writeTimer = null;   // 防抖保存
+
+// 中文字数统计：去空白字符后的字符数（中文、英文单词均算）
+function wordCount(s){
+  if(!s) return 0;
+  return (s.replace(/\s+/g, '')).length;
+}
+
+function openWriter(cid){
+  const n = curNovel(); if(!n) return;
+  const c = n.chapters.find(x => x.id === cid); if(!c) return;
+  writingCid = cid;
+
+  // 构建弹层
+  const overlay = document.createElement('div');
+  overlay.className = 'writer-overlay';
+  overlay.id = 'writerOverlay';
+  overlay.innerHTML = `
+    <div class="writer-panel">
+      <div class="writer-head">
+        <span class="wtitle" id="writerTitle">第 ${c.no} 章 · ${esc(c.title || '未命名')}</span>
+        <span class="wcount">已写 <b id="writerCount">${wordCount(c.content)}</b> 字</span>
+        <button class="icon-btn" title="收起侧栏" onclick="toggleWriterSide()" style="font-size:15px">📋</button>
+        <button class="write-btn" onclick="closeWriter()" title="保存并返回">✓ 完成</button>
+      </div>
+      <div class="writer-body">
+        <textarea class="writer-text" id="writerText" placeholder="在这里开始写这一章……" spellcheck="false">${esc(c.content)}</textarea>
+        <div class="writer-side" id="writerSide">
+          <h4>📌 本章概要</h4>
+          <div class="ws-text">${esc(c.summary) || '<span class="ws-empty">还没有写概要，去章纲里补一条吧。</span>'}</div>
+          <h4 style="margin-top:14px">👥 出场人物</h4>
+          <div class="ws-text">${esc(c.chars) || '<span class="ws-empty">未填写</span>'}</div>
+          <h4 style="margin-top:14px">🎯 目标字数</h4>
+          <div class="ws-text">${esc(c.target) || '<span class="ws-empty">未填写</span>'} 字</div>
+        </div>
+      </div>
+    </div>`;
+  document.body.appendChild(overlay);
+
+  const ta = document.getElementById('writerText');
+  // 实时统计 + 防抖保存
+  ta.addEventListener('input', () => {
+    const cnt = wordCount(ta.value);
+    document.getElementById('writerCount').textContent = cnt;
+    clearTimeout(writeTimer);
+    writeTimer = setTimeout(() => { persistWriter(); }, 400);
+  });
+  // 聚焦到末尾
+  ta.focus();
+  ta.setSelectionRange(ta.value.length, ta.value.length);
+  // 点遮罩空白处关闭（保存）
+  overlay.addEventListener('click', e => { if(e.target === overlay) closeWriter(); });
+  // ESC 关闭
+  document.addEventListener('keydown', writerEscHandler);
+}
+
+function writerEscHandler(e){
+  if(e.key === 'Escape'){ closeWriter(); }
+}
+
+function persistWriter(){
+  const n = curNovel(); if(!n) return;
+  const c = n.chapters.find(x => x.id === writingCid); if(!c) return;
+  const ta = document.getElementById('writerText'); if(!ta) return;
+  c.content = ta.value;
+  save();
+}
+
+function closeWriter(){
+  // 先立即保存，再关闭
+  persistWriter();
+  const overlay = document.getElementById('writerOverlay');
+  if(overlay) overlay.remove();
+  document.removeEventListener('keydown', writerEscHandler);
+  writingCid = null;
+  clearTimeout(writeTimer);
+  // 刷新章节卡片，更新字数徽标
+  renderChapters();
+}
+
+function toggleWriterSide(){
+  const side = document.getElementById('writerSide');
+  if(side) side.style.display = side.style.display === 'none' ? '' : 'none';
+}
+
+// 导出全书正文为 .txt（按章节序号排列）
+function exportManuscript(){
+  const n = curNovel(); if(!n) return;
+  const chs = [...n.chapters].sort((a, b) => a.no - b.no);
+  const withContent = chs.filter(c => (c.content || '').trim());
+  if(!withContent.length){
+    alert('还没有任何章节写过正文，先点「✏️ 写正文」写几章吧。');
+    return;
+  }
+  const title = (n.title || '未命名作品').trim();
+  const lines = [];
+  lines.push(title);
+  lines.push('='.repeat(40));
+  lines.push('');
+  let total = 0;
+  chs.forEach(c => {
+    const body = (c.content || '').trim();
+    if(!body) return;
+    const wc = wordCount(body);
+    total += wc;
+    lines.push('第' + c.no + '章 ' + (c.title || '').trim());
+    lines.push('');
+    lines.push(body);
+    lines.push('');
+    lines.push('');
+  });
+  lines.push('（全书正文合计 ' + total + ' 字）');
+  const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = title + '-正文.txt';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(a.href);
 }
 
 /* ============================================================
