@@ -31,6 +31,7 @@ jobs:
             -p:PublishSingleFile=true \
             -p:IncludeNativeLibrariesForSelfExtract=true \
             -p:EnableCompressionInSingleFile=true \
+            -p:EnableWindowsTargeting=true \
             -p:PublishDir=../publish
           cd ..
           # 产物重命名为带版本号的文件名，方便下载者识别
